@@ -62,6 +62,12 @@ DECISIONS = """# Decisions
 """
 
 
+def without_kit_scripts(page):
+    """The page minus the answering layer's data and script elements (exactly the ones the kit writes)."""
+    page = page.replace("<script>%s</script>" % tb.ANSWER_JS, "")
+    return re.sub(r'<script type="application/json" id="tracker-data">[^<]*</script>', "", page, count=1)
+
+
 def write(root, rel, text):
     p = os.path.join(root, rel)
     os.makedirs(os.path.dirname(p), exist_ok=True)
@@ -157,6 +163,7 @@ class TrackerTests(ScratchCase):
         ac.write_json(os.path.join(root, ".claude-advisor", "state", "lots-open.json"),
                       {"<script>x</script>": {"kind": "\"><svg onload=1>", "t0": "not a number"}})
         _, page = self.build(root, cfg)
+        page = without_kit_scripts(page)  # the answering layer's own two script elements, checked elsewhere
         self.assertNotIn("<script", page)
         self.assertNotIn("<img", page)
         self.assertNotIn("<svg", page)
@@ -191,9 +198,15 @@ class TrackerTests(ScratchCase):
     def test_no_external_request_in_output(self):
         root = self.scratch()
         cfg = full_state(root)
+        cfg["tracker"]["answers"] = False
         _, page = self.build(root, cfg)
         for needle in ("http://", "https://", "src=", "@import", "url(", "<script", "<link", "<iframe"):
             self.assertNotIn(needle, page, needle)
+        cfg["tracker"]["answers"] = True
+        _, page = self.build(root, cfg)
+        for needle in ("http://", "https://", "src=", "@import", "url(", "<link", "<iframe", "fetch(", "XMLHttpRequest"):
+            self.assertNotIn(needle, page, needle)
+        self.assertEqual(page.count("<script"), 2)
         self.assertIn('name="viewport"', page)
         self.assertIn("prefers-color-scheme:dark", page)
 

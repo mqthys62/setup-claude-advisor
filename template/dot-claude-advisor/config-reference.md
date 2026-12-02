@@ -53,3 +53,5 @@ Paths are relative to the project unless absolute or starting with `~`.
 | `tracker.file` | Where `tracker_build.py` writes the page. Must be inside the project; the default is in the git-ignored state folder. |
 | `tracker.publish` | `ask` (ask the user once), `yes` (publish as a private page after each build), `no` (local file only). Publishing sends the page off the machine. |
 | `tracker.url` | The page's address, written after the first publish so that every later publish updates the same page. Empty: never published. |
+| `tracker.answers` | `true` (default): the page carries its answering layer (buttons and a note on each open decision, a verdict on each row to test, a message box), shown only where the published page's store is available, to its owner; `/tracker` reads the saved answers at each step with `tracker_answers.py`. `false`: the static page, no script. See `docs/tracker.md` in the kit. |
+| `tracker.note_max` | The longest note or message, in characters (default 1500, kept between 100 and 4000); longer text is cut when read. |

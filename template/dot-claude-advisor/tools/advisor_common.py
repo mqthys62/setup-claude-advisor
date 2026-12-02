@@ -86,6 +86,8 @@ DEFAULTS = {
         "file": ".claude-advisor/state/tracker.html",  # git-ignored
         "publish": "ask",                               # ask | yes | no: publishing leaves the machine
         "url": "",                                      # the page's address, kept after the first publish
+        "answers": True,                                # the owner answers on the page (needs its store)
+        "note_max": 1500,                               # characters per note or message (100..4000)
     },
 }
 

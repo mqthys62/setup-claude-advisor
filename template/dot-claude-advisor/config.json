@@ -135,6 +135,8 @@
   "tracker": {
     "file": ".claude-advisor/state/tracker.html",
     "publish": "ask",
-    "url": ""
+    "url": "",
+    "answers": true,
+    "note_max": 1500
   }
 }

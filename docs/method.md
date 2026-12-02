@@ -145,6 +145,19 @@ it matters; a count that drops is shown, not smoothed over; answers given on it 
 machine: the first publish waits for the user's yes, and the build refuses to call a page clean
 when it looks like it holds an address, a home path or a key.
 
+**Answering on the page.** A page the user can only read still sends him to a terminal to answer.
+With buttons on each decision, a verdict on each thing to test and a message box, the answer costs
+one tap where he already is. It is read at Claude's next step, not live: the method already has
+steps (landing, check-in, resume), so that is where reading happens, and the page says so rather
+than pretend to be a chat. What is read is treated as his answer to that question and nothing
+more, because a page is a wider door than the conversation: the store's rules let only the
+owner write, and anything outward-facing is confirmed once in words before it is done.
+
+**Decision mode.** A question asked in the middle of a long answer gets lost, or asked again. A
+row with its context, its options, Claude's advice first and what happens meanwhile can be
+answered in one tap, cannot be asked twice (it has an id), and lets the work that does not depend
+on it go on.
+
 ## Why the study rules
 
 - **The right to analyse is the user's to establish.** Whether a program may be studied depends

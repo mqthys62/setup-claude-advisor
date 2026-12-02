@@ -23,6 +23,7 @@ Land lot $ARGUMENTS, in this order. Stop at the first failure and say which step
    The gate tree stays for inspection: list it for removal (`git worktree remove <path>`) once the
    user agrees; never delete it by pattern. A ledger row the user must see working moves to
    `to test` (with what to try and where), not to `proven`.
-8. **Tracker**: `/tracker` (rebuilt, republished when configured; a count that dropped is said).
+8. **Tracker**: `/tracker` (answers saved on the page read and applied; rebuilt, republished when
+   configured; a count that dropped is said).
 9. **Tell the user**, short, in the configured language: landed (commit), proofs (gate counts),
    what to test by hand, questions, the ledger counts before and after.

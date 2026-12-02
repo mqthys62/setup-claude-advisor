@@ -40,6 +40,7 @@ class InstallerTests(ScratchCase):
         for rel in (".claude/agents/worker.md", ".claude/skills/kickoff/SKILL.md", ".claude/hooks/advisor_guard.py",
                     ".claude-advisor/config.json", ".claude-advisor/tools/gate.py", "HANDOFF.md", "CLAUDE.md",
                     ".claude/skills/tracker/SKILL.md", ".claude/skills/study-feature/SKILL.md", ".claude-advisor/tools/tracker_build.py",
+                    ".claude-advisor/tools/tracker_answers.py",
                     ".claude-advisor/tools/tools_check.py", ".claude-advisor/templates/skill.md",
                     ".claude-advisor/mcp.example.json", ".claude-advisor/prices.json"):
             self.assertTrue(os.path.isfile(os.path.join(t, rel)), rel)

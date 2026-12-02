@@ -10,8 +10,9 @@ Make a full checkpoint (run `date` first for the times):
    decided since the last one. Keep the file short: move old entries out.
 2. `.claude-advisor/memory/`: one file per new durable fact (a user preference, a trap, where
    something lives), one line each in `INDEX.md`. Correct or remove a fact that turned out wrong.
-3. `.claude-advisor/decisions.md`: new questions for the user (asked once, with options and advice),
-   answers received and where they were applied.
+3. `.claude-advisor/decisions.md`: new questions for the user, in decision mode (method, section
+   12: context, options `A: ...; B: ...`, advice, meanwhile), answers received and where they were
+   applied, replies to the page's verdicts and messages.
 4. `.claude-advisor/ledger.md`: statuses that moved, with their proof; the three counts.
 5. Running workers: list them with their lot and what they wait for. Nothing important left only in
    a temp folder or in this conversation.

@@ -81,13 +81,20 @@ the new head).
 > pushed. **Proofs**: gate green on each head, 151 then 154 tests passed. Ledger: 1 proven, 1 to
 > test, 0 deferred, 0 to do (was 0 / 0 / 0 / 2). **To test**: `GET /books?limit=5`, then follow
 > `next` (B1 stays "to test" until you say it works). **Question D1**: a `limit` above 100 is
-> refused with 400; clamp it to 100 instead? Tracker page updated.
+> refused with 400 (A: keep refusing; B: clamp it to 100; advice A, clients see their mistake;
+> meanwhile nothing waits on it). Tracker page updated: you can answer there.
 
 After each landing `/land-lot` ran `/tracker`: the page shows B1 under "To test", D1 under
 "Decisions", both lots as landed, and the quota line. The first publish happened once, after the
-user's yes; the address went into `tracker.url`, and each later build updates that same page. The
-user answers on the page with a comment, `D1: refuse`; at the next step Claude moves D1 to
-"Answered" with the date and "page comment", and the page shows it.
+user's yes; the address went into `tracker.url`, and each later build updates that same page. It
+was published with the store the answering layer needs, so the user answers from a phone: on D1
+he taps **A** and saves; on B1 he taps **so-so** with the note "next link drops the filter". An
+hour later the periodic check-in reads the page's saved answers (`tracker_answers.py`): D1 moves to
+"Answered" with the date and "tracker page", Claude applies nothing new (A is the current
+behaviour) and writes "kept as is, test_limit_over_100" in "Applied in"; the B1 verdict lands in
+the Verdicts table, Claude briefs a fix lot and writes "fix lot books-3 briefed" there. The rebuilt
+page shows both replies under the answers. Had he chosen an option that pushes or publishes,
+Claude would have asked once in the conversation before doing it.
 
 ## 5. Later
 

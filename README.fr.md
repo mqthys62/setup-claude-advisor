@@ -49,8 +49,9 @@ tient l'état du projet par écrit. Chaque sous-agent fait un lot dans son propr
     un script testé ou un skill.
 12. **Tableau de suivi.** Une page à suivre depuis un téléphone (accueil, travail, avancement,
     décisions, à tester, quota), reconstruite à partir des fichiers d'état à chaque pose, publiée
-    en page privée seulement avec l'accord de l'utilisateur ; les réponses qu'il y donne sont
-    recopiées dans la liste des décisions.
+    en page privée seulement avec l'accord de l'utilisateur ; il y répond (boutons, verdicts, boîte
+    de message), et Claude lit ces réponses à chaque étape, les recopie dans la liste des décisions
+    et répond sur la page.
 13. **Étudier une application existante.** Pour comprendre ou reproduire une fonction d'un autre
     programme, en local : seulement avec le droit de l'analyser, sans contourner aucune
     protection, rien contre les serveurs d'autrui, la matière extraite gardée dans un seul dossier
@@ -89,7 +90,7 @@ ligne d'état) que vous acceptez ou non.
 | `.claude-advisor/method.md` | Les règles complètes, importées par `CLAUDE.md` |
 | `.claude-advisor/templates/` | Consigne, notes de rendu, entrée de relais, entrée de changelog, skill de projet |
 | `decisions.md`, `ledger.md`, `memory/INDEX.md`, `HANDOFF.md` | L'état du projet : créés une fois, jamais écrasés |
-| `.claude-advisor/tools/` | Jauge de quota, ligne d'état (et son relevé de quota), coût des lots, porte, pose, « machine libre ? », vérification des outils, tableau de suivi |
+| `.claude-advisor/tools/` | Jauge de quota, ligne d'état (et son relevé de quota), coût des lots, porte, pose, « machine libre ? », vérification des outils, tableau de suivi et lecture des réponses qui y sont données |
 | `.claude-advisor/prices.json` | La table de prix de la ligne d'état (prix publics de l'API, datés, modifiables) |
 | `.claude-advisor/settings*.example.json`, `mcp.example.json` | Les réglages et la déclaration d'un serveur MCP de projet que `/kickoff` propose (jamais fusionnés en silence) |
 
@@ -122,8 +123,16 @@ qu'elles sauvent : relisez-les, ne les commitez pas, supprimez-les vous-même en
   partir de `HANDOFF.md`, du registre, des décisions et du dossier d'état ; il calcule les
   compteurs, montre une baisse, et refuse de déclarer la page propre si elle semble contenir une
   adresse e-mail, un chemin personnel ou une clé. `/tracker` la reconstruit après chaque pose et,
-  une fois votre accord donné, la republie en page privée à la même adresse. Vous répondez aux
-  décisions ouvertes par un commentaire sur la page, dans la conversation ou dans `decisions.md`.
+  une fois votre accord donné, la republie en page privée à la même adresse. Sur la page publiée,
+  vous **répondez sans terminal** : un bouton par option et une note sur chaque décision ouverte,
+  un verdict (`ok`, `so-so` ou `no`) sur chaque chose à tester, une boîte de message. Claude lit ce que
+  vous avez enregistré à son étape suivante (chaque pose, chaque point périodique), le recopie dans
+  `decisions.md`, l'applique et écrit sa réponse sur la page ; ce n'est pas une discussion en
+  direct, et un choix qui publie, pousse, supprime ou envoie est d'abord confirmé en toutes lettres. Les questions
+  sont posées « en mode décision » : contexte, options, avis de Claude, ce qui continue en
+  attendant. Sans le petit stockage de la page (un fichier local, une offre qui ne l'a pas), la
+  page est la version statique : répondez dans la conversation, par un commentaire sur la page ou
+  dans `decisions.md`.
 - **La liste de confiance** ([docs/tools.md](docs/tools.md#7-the-trusted-list-installed-without-asking), en anglais) :
   les outils auxquels l'utilisateur fait confiance, chacun avec sa source officielle et sa commande
   d'installation ; Claude les installe sans demander quand le projet en a besoin, et demande pour
@@ -177,7 +186,10 @@ qu'elles sauvent : relisez-les, ne les commitez pas, supprimez-les vous-même en
   dans `prices.json`.
 - Publier le tableau de suivi demande les artifacts de Claude Code (une offre claude.ai qui les
   inclut, une session connectée) ; sans eux, la page reste un fichier local à ouvrir dans un
-  navigateur.
+  navigateur. Répondre sur la page demande en plus le petit stockage de la page, qui dépend du
+  compte et dont l'usage suit la référence propre à la session (pas la documentation publique) ;
+  sans lui, la page est la version statique. Testé contre un stockage simulé, pas encore sur une
+  page publiée.
 - La jauge conseille, elle n'impose rien, et le pourcentage hebdomadaire couvre toutes vos
   sessions sur le compte, pas seulement ce projet.
 - Testé sous Linux avec Python 3 ; les outils n'utilisent que la bibliothèque standard. Windows

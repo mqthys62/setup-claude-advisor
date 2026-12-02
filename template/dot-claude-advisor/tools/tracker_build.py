@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build the project tracker: one self-contained HTML page, a VIEW of the state the kit keeps.
 
-  tracker_build.py [--out PATH]
+  tracker_build.py [--out PATH] [--static]
 
 Reads HANDOFF.md (where we stand, next action, journal), .claude-advisor/ledger.md (requirements
 and their status), .claude-advisor/decisions.md (open and answered questions, standing permissions)
@@ -9,6 +9,13 @@ and the state folder (open lots, gate records, lot costs, quota reading). Writes
 `tracker.file` (default .claude-advisor/state/tracker.html, git-ignored): no external script,
 font, image or request; light and dark; readable at phone width. Sections: Home, Work, Progress,
 Decisions, To test, Quota.
+
+With `tracker.answers` on (the default) the page also carries its answering layer: option buttons
+and a note on each open decision, a verdict (ok / so-so / no) and a note on each row to test, and a
+"message to Claude" box. They stay hidden, and the page reads exactly as without them, unless the
+page is opened where its small shared store is available (a page published with the store
+capability, see docs/tracker.md); the owner's saved answers are read back by tracker_answers.py.
+`--static` (or `tracker.answers` false) builds the page without that layer: no script at all.
 
 Nothing on the page is typed twice: edit the source files, then build again. Every value is
 HTML-escaped. Dates shown come from the state; the build itself writes no clock time on the page,
@@ -47,6 +54,12 @@ PRIVATE = (
     ("a token-like string", re.compile(r"\b(sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|xox[abprs]-[A-Za-z0-9-]{10,}"
                                        r"|AKIA[0-9A-Z]{16}|eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]+)")),
 )
+VERDICTS = ("ok", "so-so", "no")
+ITEM_ID = re.compile(r"[A-Za-z0-9._-]{1,40}")   # decision and ledger ids usable as store keys
+# What the page asks of its host when published with the answering layer (passed by /tracker to the
+# Artifact tool on the first publish): a store only the artifact's own owner writes and that only
+# editors and the owner read, plus who is viewing (to show the controls to the owner only).
+CAPABILITIES = {"db": {"rules": [{"path": "", "read": "admin", "write": "owner"}]}, "user": {}}
 
 
 # ---------- reading the markdown state ----------
@@ -221,6 +234,15 @@ def record_counts(path, counts, now_stamp):
     return hist
 
 
+def answers_cfg(cfg):
+    t = cfg.get("tracker") or {}
+    try:
+        n = max(100, min(int(t.get("note_max", 1500)), 4000))
+    except (TypeError, ValueError):
+        n = 1500
+    return {"on": t.get("answers", True) is True, "max": n}
+
+
 def load_state(root, cfg, now_stamp=None):
     marker = cfg["land"]["journal_marker"]
     hand = sections(read_text(os.path.join(root, "HANDOFF.md")))
@@ -262,6 +284,9 @@ def load_state(root, cfg, now_stamp=None):
         "open": first_table(find(dec, "open")),
         "answered": first_table(find(dec, "answered")),
         "standing": first_table(find(dec, "standing")),
+        "verdicts": first_table(find(dec, "verdicts")),
+        "messages": first_table(find(dec, "messages")),
+        "answers": answers_cfg(cfg),
         "lots": lots(root, cfg),
         "reading": reading, "gauge": gauge, "quota_source": q["source"],
         "costs": jsonl(os.path.join(state, "lots-cost.jsonl")),
@@ -277,6 +302,8 @@ def as_of(st):
         found.append(fmt_epoch(st["reading"].get("at")))
     for r in st["open"] + st["answered"]:
         found += [r.get("asked", ""), r.get("answered", "")]
+    for r in st["verdicts"] + st["messages"]:
+        found.append(r.get("read", ""))
     found = [f for f in found if re.match(r"\d{4}-\d{2}-\d{2}", f or "")]
     return max(found) if found else ""
 
@@ -347,10 +374,100 @@ def drop_note(hist):
     return ""
 
 
+def options_of(cell):
+    """[(letter, text)] from an options cell written `A: text; B: text`; [] when it is not in that form."""
+    out = []
+    for part in (cell or "").split(";"):
+        m = re.match(r"\s*([A-Z])\s*[:)]\s*(.+?)\s*$", part)
+        if not m:
+            return []
+        out.append((m.group(1), m.group(2)))
+    return out if len(out) >= 2 and len({k for k, _ in out}) == len(out) else []
+
+
+def short(text, n=48):
+    text = " ".join(str(text).split())
+    return text if len(text) <= n else text[:n - 1] + "\u2026"
+
+
+def answer_box(kind, item, choices, nmax):
+    """The answering controls of one decision or row to test: hidden unless the page's store is there."""
+    if not ITEM_ID.fullmatch(item or ""):
+        return ""
+    key = ("d-" if kind == "decision" else "t-") + item
+    btns = "".join('<button type="button" class="opt" data-choice="%s" aria-pressed="false">%s</button>'
+                   % (e(c), e(t)) for c, t in choices)
+    return ('<div class="ans" data-key="%(k)s" data-kind="%(kind)s" data-item="%(i)s" hidden>'
+            '<div class="edit"><div class="opts" role="group" aria-label="%(lab)s">%(b)s</div>'
+            '<label for="n-%(k)s">Note (optional)</label>'
+            '<textarea id="n-%(k)s" rows="2" maxlength="%(m)d"></textarea>'
+            '<div class="row"><button type="button" class="save">Save</button>'
+            '<span class="state" aria-live="polite"></span></div></div>'
+            '<p class="saved"></p></div>') % {
+        "k": e(key), "kind": e(kind), "i": e(item), "b": btns, "m": nmax,
+        "lab": e(("Options for " if kind == "decision" else "Verdict on ") + item)}
+
+
+def message_box(nmax):
+    return ('<div class="card msg" id="message" hidden><div class="ct">Message to Claude</div>'
+            '<p class="meta">Read at Claude\'s next step (each landing, each check-in): this is not a live chat.</p>'
+            '<div class="edit"><label for="msg-new">Your message</label>'
+            '<textarea id="msg-new" rows="3" maxlength="%d"></textarea>'
+            '<div class="row"><button type="button" class="send">Send</button>'
+            '<span class="state" aria-live="polite"></span></div></div>'
+            '<ul class="pending" id="msg-pending"></ul></div>') % nmax
+
+
+def page_data(st):
+    """What the script needs, as JSON safe inside a <script> element: limits and Claude's replies."""
+    replies = {}
+    for r in st["verdicts"]:
+        if ITEM_ID.fullmatch(r.get("row", "")):
+            replies["t-" + r["row"]] = {"at": r.get("saved", ""), "read": r.get("read", ""),
+                                        "text": r.get("applied in", "")}
+    for r in st["messages"]:
+        if re.fullmatch(r"m-[A-Za-z0-9-]{1,60}", r.get("id", "")):
+            replies[r["id"]] = {"at": r.get("saved", ""), "read": r.get("read", ""), "text": r.get("reply", "")}
+    data = json.dumps({"max": st["answers"]["max"], "replies": replies}, ensure_ascii=True, sort_keys=True)
+    return data.replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
+
+
 def answer_hint(published):
     if published:
         return "Answer with a comment on this page, e.g. <code>D3: B</code>, or in the conversation with Claude."
     return "Answer in the conversation with Claude, e.g. <code>D3: B</code>, or in decisions.md."
+
+
+def decision_body(r, live, nmax):
+    """An open decision: context, Claude's advice first, the options, what happens meanwhile."""
+    body = []
+    if r.get("context"):
+        body.append("<p>%s</p>" % e(r["context"]))
+    if r.get("advice"):
+        body.append("<p><b>Advice</b>: %s</p>" % e(r["advice"]))
+    opts = options_of(r.get("options") or r.get("options and advice") or "")
+    if r.get("options"):
+        body.append("<ul>%s</ul>" % "".join("<li><b>%s</b>: %s</li>" % (e(k), e(v)) for k, v in opts)
+                    if opts else "<p>%s</p>" % e(r["options"]))
+    elif r.get("options and advice"):
+        body.append("<p>%s</p>" % e(r["options and advice"]))
+    if r.get("meanwhile"):
+        body.append('<p class="meta">Meanwhile: %s</p>' % e(r["meanwhile"]))
+    if live:
+        body.append(answer_box("decision", r.get("#", ""), [(k, short(k + " \u00b7 " + v)) for k, v in opts], nmax))
+    return "".join(body)
+
+
+def verdict_line(v):
+    if not v:
+        return ""
+    s = "Your verdict (%s): %s" % (v.get("read", ""), v.get("verdict", ""))
+    if v.get("note"):
+        s += ", " + v["note"]
+    out = '<p class="meta">%s</p>' % e(s)
+    if v.get("applied in"):
+        out += "<p><b>Claude</b>: %s</p>" % e(v["applied in"])
+    return out
 
 
 def render(st):
@@ -416,22 +533,32 @@ def render(st):
 
     # Decisions
     dec = []
+    live, nmax = st["answers"]["on"], st["answers"]["max"]
+    dec.append('<p class="hint" id="answer-hint">%s</p>' % answer_hint(st["published"]))
     if st["open"]:
-        dec.append('<p class="hint">%s</p>' % answer_hint(st["published"]))
         for r in st["open"]:
             dec.append(card("%s &middot; %s" % (e(r.get("#", "")), e(r.get("question", ""))),
-                            ("<p>%s</p>" % e(r["options and advice"])) if r.get("options and advice") else "",
-                            "asked " + e(r.get("asked", ""))))
+                            decision_body(r, live, nmax), "asked " + e(r.get("asked", ""))))
     else:
         dec.append("<p>No open decision.</p>")
+    if live:
+        dec.append(message_box(nmax))
     if st["answered"]:
         dec.append("<h3>Answered</h3>")
         for r in st["answered"][-10:]:
             meta = "answered " + e(r.get("answered", ""))
+            if r.get("source"):
+                meta += " &middot; " + e(r["source"])
             if r.get("applied in"):
                 meta += " &middot; applied in " + e(r["applied in"])
             dec.append(card("%s &middot; %s" % (e(r.get("#", "")), e(r.get("question", ""))),
                             "<p><b>%s</b></p>" % e(r.get("answer", "")), meta))
+    if st["messages"]:
+        dec.append("<h3>Messages</h3>")
+        for r in st["messages"][-10:]:
+            dec.append(card(e(r.get("message", "")),
+                            ("<p><b>Claude</b>: %s</p>" % e(r["reply"])) if r.get("reply") else "",
+                            "read " + e(r.get("read", ""))))
     if st["standing"]:
         dec.append("<h3>Standing permissions</h3><ul>%s</ul>" % "".join(
             "<li>%s (since %s%s)</li>" % (e(r.get("what may be done without asking", "")), e(r.get("since", "")),
@@ -441,8 +568,13 @@ def render(st):
 
     # To test
     if to_test:
+        last = {}
+        for v in st["verdicts"]:
+            last[v.get("row", "")] = v
         h.append(("totest", "".join(card("%s %s" % (e(r.get("id", "")), e(r.get("requirement", ""))),
-                                         "<p>%s</p>" % e(r.get("proof or reason", "")),
+                                         "<p>%s</p>" % e(r.get("proof or reason", "")) + verdict_line(last.get(r.get("id")))
+                                         + (answer_box("test", r.get("id", ""), [(v, v) for v in VERDICTS], nmax)
+                                            if live else ""),
                                          e(("lot " + r["lot"]) if r.get("lot") else "")) for r in to_test)))
     else:
         h.append(("totest", "<p>Nothing to test right now.</p>"))
@@ -485,16 +617,22 @@ def render(st):
     nav = "".join('<a href="#%s">%s</a>' % (k, e(t)) for k, t in SECTIONS)
     titles = dict(SECTIONS)
     body = "".join('<section id="%s"><h2>%s</h2>%s</section>' % (k, e(titles[k]), v) for k, v in h)
+    tail = ""
+    if st["answers"]["on"]:
+        tail = '<script type="application/json" id="tracker-data">%s</script>\n<script>%s</script>\n' % (
+            page_data(st), ANSWER_JS)
     return PAGE % {"lang": e(st["language"]), "title": e(st["project"]) + " &middot; tracker",
                    "project": e(st["project"]), "asof": ("State as of " + e(when)) if when else "No dated state yet",
-                   "nav": nav, "body": body}
+                   "nav": nav, "body": body, "tail": tail}
 
 
 CSS = """
 :root{--bg:#fbfbf9;--fg:#1d1d1b;--mute:#6b6b66;--card:#ffffff;--line:#e3e2dc;--ok:#1f7a4d;--warn:#a15c00;
 --bad:#b3261e;--run:#1d5fb8;--todo:#5b5b8a;--chipfg:#ffffff}
-@media (prefers-color-scheme:dark){:root{--bg:#161615;--fg:#ecebe6;--mute:#a3a29b;--card:#20201e;--line:#34332f;
---ok:#4cb782;--warn:#e0a03a;--bad:#ef6b62;--run:#6aa3f0;--todo:#a3a3d6;--chipfg:#111110}}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161615;--fg:#ecebe6;--mute:#a3a29b;--card:#20201e;
+--line:#34332f;--ok:#4cb782;--warn:#e0a03a;--bad:#ef6b62;--run:#6aa3f0;--todo:#a3a3d6;--chipfg:#111110;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#161615;--fg:#ecebe6;--mute:#a3a29b;--card:#20201e;--line:#34332f;--ok:#4cb782;
+--warn:#e0a03a;--bad:#ef6b62;--run:#6aa3f0;--todo:#a3a3d6;--chipfg:#111110;color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
 overflow-wrap:anywhere}
@@ -524,6 +662,24 @@ vertical-align:1px}
 code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em}
 details{margin:6px 0}summary{cursor:pointer}
 a{color:var(--run)}
+[hidden]{display:none!important}
+.ans{border-top:1px dashed var(--line);margin-top:8px;padding-top:8px;display:grid;gap:6px}
+.edit{display:grid;gap:6px}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+button{font:inherit;min-height:40px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);
+background:var(--bg);color:var(--fg);cursor:pointer}
+button:focus-visible,textarea:focus-visible{outline:2px solid var(--run);outline-offset:2px}
+button.opt[aria-pressed="true"]{background:var(--run);border-color:var(--run);color:var(--chipfg)}
+button.save,button.send{background:var(--fg);color:var(--bg);border-color:var(--fg);font-weight:600}
+button:disabled{opacity:.6;cursor:default}
+label{font-size:.85rem;color:var(--mute)}
+textarea{font:inherit;width:100%;min-width:0;padding:8px;border-radius:8px;border:1px solid var(--line);
+background:var(--bg);color:var(--fg);resize:vertical}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.state{color:var(--mute);font-size:.85rem}
+.saved{margin:0;font-size:.9rem}
+.saved .who{font-weight:600}
+.pending{margin:6px 0;padding-left:18px;font-size:.9rem}
 """
 
 PAGE = """<!doctype html>
@@ -540,8 +696,161 @@ PAGE = """<!doctype html>
 <main>%(body)s
 <p class="hint">Built from HANDOFF.md, the ledger, the decisions and the state folder. This page is a view: change those files, then build again.</p>
 </main>
-</body>
+%(tail)s</body>
 </html>
+"""
+
+# The answering layer's script. It uses only `window.claude.use("db")` and `use("user")`, a collection's
+# `onSnapshot`, a document's `set`, and `user.isOwner()` (runtime contract 0.2.100, see
+# docs/claude-code-formats.md). Every stored value is shown with textContent, never as markup. Where
+# `window.claude` is missing (a saved file, a browser) or the store resolves null, it returns at once and
+# the page stays the static one, with its "answer in the conversation" hint.
+ANSWER_JS = r"""
+(function () {
+  "use strict";
+  var C = window.claude;
+  if (!C || typeof C.use !== "function") { return; }
+  var D = {};
+  try { D = JSON.parse(document.getElementById("tracker-data").textContent) || {}; } catch (x) { D = {}; }
+  var REPLIES = D.replies || {}, MAX = D.max || 1500;
+  var LIVE = "Tap an option or a verdict, add a note if you like, then Save. Claude reads your answers at its next step (each landing, each check-in); this is not a live chat.";
+  var READONLY = "Only the page's owner answers here. Saved answers are shown when you may read them.";
+  function all(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+  function one(sel, root) { return (root || document).querySelector(sel); }
+  function say(el, s) { if (el) { el.textContent = s == null ? "" : String(s); } }
+  function str(v, n) {
+    v = typeof v === "string" ? v.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "") : "";
+    return v.length > n ? v.slice(0, n) + "…" : v;
+  }
+  function local(iso) {
+    var d = new Date(typeof iso === "string" ? iso : "");
+    if (isNaN(d.getTime())) { return "?"; }
+    function p(n) { return (n < 10 ? "0" : "") + n; }
+    return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes());
+  }
+  function code(err) { return (err && typeof err.code === "string") ? err.code : "error"; }
+  function span(cls, text) { var s = document.createElement("span"); if (cls) { s.className = cls; } say(s, text); return s; }
+  function claudeLine(key, at) {
+    var r = REPLIES[key];
+    if (r && typeof r === "object" && r.at === at) {
+      return r.text ? "Claude: " + str(r.text, 400) : "Read by Claude " + str(r.read, 20) + ".";
+    }
+    return "Claude reads it at its next step.";
+  }
+  Promise.all([C.use("db"), C.use("user")]).then(function (r) {
+    var db = r[0], user = r[1];
+    if (!db) { return; }
+    return (user && typeof user.isOwner === "function" ? user.isOwner() : Promise.resolve(null)).then(function (owner) {
+      start(db, owner);
+    });
+  }).catch(function () { /* the static page stays as it is */ });
+
+  function start(db, owner) {
+    var col = db.collection("answers"), docs = {}, busy = false, canWrite = owner !== false;
+    var hint = document.getElementById("answer-hint"), msg = document.getElementById("message");
+    say(hint, canWrite ? LIVE : READONLY);
+    all(".ans").forEach(function (box) { box.hidden = false; wire(box); });
+    if (msg) { msg.hidden = false; wireMessage(msg); }
+    if (!canWrite) { readOnly(); }
+    var timer = setTimeout(function () {
+      say(hint, "Saved answers cannot be reached yet. If this lasts, answer in the conversation.");
+    }, 10000);
+    col.onSnapshot(function (snap) {
+      if (!snap.metadata || !snap.metadata.fromCache) { clearTimeout(timer); say(hint, canWrite ? LIVE : READONLY); }
+      var next = {};
+      snap.docs.forEach(function (d) { var v = d.data(); if (v && typeof v === "object") { next[d.id] = v; } });
+      docs = next;
+      paint();
+    }, function (err) {
+      clearTimeout(timer);
+      say(hint, "Saved answers are not available here (" + code(err) + "). Answer in the conversation.");
+      readOnly();
+    });
+
+    function readOnly() {
+      canWrite = false;
+      all(".edit").forEach(function (el) { el.hidden = true; });
+    }
+    function failed(stateEl, err) {
+      var c = code(err);
+      if (c === "invalid_argument" || c === "not_granted") {
+        say(stateEl, "Not saved: only the page's owner answers here."); say(hint, READONLY); readOnly();
+      }
+      else if (c === "quota_exceeded" || c === "resource_exhausted") { say(stateEl, "The page's store is full: answer in the conversation."); }
+      else { say(stateEl, "Not saved (" + c + "). Try again in a moment."); }
+    }
+    function save(key, body, stateEl, done) {
+      if (busy || !canWrite) { return; }
+      busy = true;
+      say(stateEl, "Saving…");
+      body.at = new Date().toISOString();
+      body.v = 1;
+      col.doc(key).set(body).then(function () {
+        busy = false; say(stateEl, "Saved. Claude reads it at its next step."); if (done) { done(); }
+      }, function (err) { busy = false; failed(stateEl, err); });
+    }
+    function wire(box) {
+      var key = box.getAttribute("data-key"), kind = box.getAttribute("data-kind"), item = box.getAttribute("data-item");
+      var area = one("textarea", box), stateEl = one(".state", box);
+      all("button.opt", box).forEach(function (b) {
+        b.addEventListener("click", function () {
+          var on = b.getAttribute("aria-pressed") !== "true";
+          all("button.opt", box).forEach(function (o) { o.setAttribute("aria-pressed", "false"); });
+          b.setAttribute("aria-pressed", on ? "true" : "false");
+          box.setAttribute("data-pick", on ? b.getAttribute("data-choice") : "");
+          box.setAttribute("data-dirty", "1");
+        });
+      });
+      area.addEventListener("input", function () { box.setAttribute("data-dirty", "1"); });
+      one("button.save", box).addEventListener("click", function () {
+        var choice = box.getAttribute("data-pick") || "", note = area.value.trim().slice(0, MAX);
+        if (!choice && !note) { say(stateEl, "Pick an option, or write a note."); return; }
+        save(key, {kind: kind, item: item, choice: choice, note: note}, stateEl, function () { box.removeAttribute("data-dirty"); });
+      });
+    }
+    function wireMessage(card) {
+      var area = one("#msg-new", card), stateEl = one(".state", card);
+      one("button.send", card).addEventListener("click", function () {
+        var text = area.value.trim().slice(0, MAX);
+        if (!text) { say(stateEl, "Write a message first."); return; }
+        var key = "m-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
+        save(key, {kind: "message", item: "", choice: "", note: text}, stateEl, function () { area.value = ""; });
+      });
+    }
+    function paint() {
+      all(".ans").forEach(function (box) {
+        var key = box.getAttribute("data-key"), v = docs[key], out = one(".saved", box);
+        while (out.firstChild) { out.removeChild(out.firstChild); }
+        if (!v) { return; }
+        var choice = str(v.choice, 20), note = str(v.note, MAX);
+        out.appendChild(span("who", "Saved " + local(v.at) + ": "));
+        out.appendChild(span("", (choice || "note") + (note ? " · " + note : "")));
+        out.appendChild(document.createElement("br"));
+        out.appendChild(span("meta", claudeLine(key, v.at)));
+        if (!box.getAttribute("data-dirty")) {
+          all("button.opt", box).forEach(function (o) {
+            o.setAttribute("aria-pressed", o.getAttribute("data-choice") === v.choice ? "true" : "false");
+          });
+          box.setAttribute("data-pick", typeof v.choice === "string" ? v.choice : "");
+        }
+      });
+      var list = document.getElementById("msg-pending");
+      if (!list) { return; }
+      while (list.firstChild) { list.removeChild(list.firstChild); }
+      Object.keys(docs).filter(function (k) {
+        var v = docs[k], r = REPLIES[k];
+        return k.indexOf("m-") === 0 && v.kind === "message" && !(r && r.at === v.at);
+      }).sort(function (a, b) { return String(docs[b].at) < String(docs[a].at) ? -1 : 1; }).slice(0, 20).forEach(function (k) {
+        var li = document.createElement("li");
+        li.appendChild(span("who", local(docs[k].at) + ": "));
+        li.appendChild(span("", str(docs[k].note, MAX)));
+        li.appendChild(document.createElement("br"));
+        li.appendChild(span("meta", "Claude reads it at its next step."));
+        list.appendChild(li);
+      });
+    }
+  }
+})();
 """
 
 
@@ -592,20 +901,30 @@ def build(root, cfg, out=None, now_stamp=None):
 
 
 def main(argv):
-    out = None
-    if argv[:1] == ["--out"] and len(argv) == 2:
-        out = argv[1]
-    elif argv:
+    out, static = None, False
+    args = list(argv)
+    if "--static" in args:
+        args.remove("--static")
+        static = True
+    if args[:1] == ["--out"] and len(args) == 2:
+        out = args[1]
+    elif args:
         print(__doc__, file=sys.stderr)
         return 2
     root = ac.find_root()
     cfg = ac.load_config(root)
+    if static:
+        cfg["tracker"]["answers"] = False
     r = build(root, cfg, out)
     t = cfg["tracker"]
     print("tracker written: %s" % os.path.relpath(r["path"], root))
     print("\n".join(r["summary"]))
     print("publish: %s" % ("to the recorded address" if t.get("url") and t.get("publish") == "yes"
                            else "not published (tracker.publish = %s)" % t.get("publish")))
+    if answers_cfg(cfg)["on"]:
+        print("answering layer: on; on the FIRST publish pass capabilities %s" % json.dumps(CAPABILITIES))
+    else:
+        print("answering layer: off (static page, no script)")
     for w in r["warnings"]:
         print("WARNING: " + w)
     return 3 if r["warnings"] else 0

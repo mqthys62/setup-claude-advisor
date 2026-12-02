@@ -20,7 +20,8 @@ Catch up on this project, then continue:
    its check, say in one line what was installed and the one thing left to the user (often: restart
    Claude Code). Elevated rights, a paid account or a system-wide change: stop and ask. Any other
    gap: reported and proposed, never installed or enabled without the user's word.
-5. `/tracker`: the user's answers applied, the page rebuilt (and republished when configured).
+5. `/tracker`: the user's answers applied (those saved on the page included), the page rebuilt
+   (and republished when configured).
 6. Report in the configured language, a few lines: where we stand (ledger counts), what is waiting
    (hand-backs to review, questions to the user), the tool gaps, the next action, the number of
    workers the gauge allows.

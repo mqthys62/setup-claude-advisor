@@ -43,7 +43,8 @@ lot in their own git worktree and hand back a patch with notes.
     a procedure done three times becomes a tested script or a skill.
 12. **Tracker.** One page the user can follow from a phone (home, work, progress, decisions, to
     test, quota), built from the state files at every landing, published as a private page only
-    with the user's yes; the user's answers on it are copied into the decisions list.
+    with the user's yes; the user answers on it (buttons, verdicts, a message box), and Claude reads
+    those answers at each step, copies them into the decisions list and replies on the page.
 13. **Studying an existing application.** To understand or reproduce a feature of another
     program, locally: only with the right to analyse it, no protection got around, nothing against
     others' servers, extracted material kept in one git-ignored folder, behaviour reproduced and
@@ -80,7 +81,7 @@ proposes the settings (guard hook, status line) for you to accept.
 | `.claude-advisor/method.md` | The full rules, imported by `CLAUDE.md` |
 | `.claude-advisor/templates/` | Brief, hand-back notes, handoff entry, changelog entry, project skill |
 | `.claude-advisor/decisions.md`, `ledger.md`, `memory/INDEX.md`, `HANDOFF.md` | The project's state, created once, never overwritten |
-| `.claude-advisor/tools/` | `quota_gauge.py`, `statusline_tap.py`, `lot_cost.py`, `gate.py`, `land.py`, `machine_free.py`, `tools_check.py`, `tracker_build.py` |
+| `.claude-advisor/tools/` | `quota_gauge.py`, `statusline_tap.py`, `lot_cost.py`, `gate.py`, `land.py`, `machine_free.py`, `tools_check.py`, `tracker_build.py`, `tracker_answers.py` |
 | `.claude-advisor/prices.json` | The status line's price table (API list prices, dated, editable) |
 | `.claude-advisor/settings*.example.json`, `mcp.example.json` | Settings and a project MCP server declaration that `/kickoff` proposes (never merged silently) |
 
@@ -109,7 +110,14 @@ commit them, delete them yourself when done.
   decisions and the state folder; it computes the counts, shows a drop, and refuses to call the
   page clean when it looks like it holds an e-mail, a home path or a key. `/tracker` rebuilds it
   after each landing and, once you said yes, republishes it as a private page at the same address.
-  You answer open decisions with a comment on the page, in the conversation, or in `decisions.md`.
+  On the published page you can **answer without a terminal**: a button per option and a note on
+  each open decision, a verdict (ok / so-so / no) on each thing to test, a message box. Claude
+  reads what you saved at its next step (each landing, each check-in), copies it into
+  `decisions.md`, applies it and writes its reply back on the page; it is not a live chat, and
+  anything outward-facing is confirmed in words first. Questions are asked in "decision mode":
+  context, options, Claude's advice, what goes on meanwhile. Without the page's store (a local
+  file, a plan without it) the page is the static one: answer in the conversation, with a comment
+  on the page, or in `decisions.md`.
 - **The trusted list** ([docs/tools.md](docs/tools.md#7-the-trusted-list-installed-without-asking)):
   the tools the user trusts, each with its official source and install command; Claude installs
   them without asking when the project needs them, and asks for anything else.
@@ -155,7 +163,10 @@ commit them, delete them yourself when done.
   points only and those parts of the line disappear (the rest stays). Prices are list prices,
   copied on the date in `prices.json`.
 - Publishing the tracker needs Claude Code artifacts (a claude.ai plan that has them, a signed-in
-  session); without them the page stays a local file you open in a browser.
+  session); without them the page stays a local file you open in a browser. Answering on the page
+  also needs the page's small store, which depends on the account and was relied on as the
+  session's own reference describes it (not the public documentation); without it the page is the
+  static one. It was tested against a stand-in store, not yet on a published page.
 - The quota gauge is advice, not enforcement, and the weekly percentage covers all your sessions
   on the account, not only this project.
 - Tested on Linux with Python 3; the tools use the standard library only. Windows without WSL is

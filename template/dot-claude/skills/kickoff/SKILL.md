@@ -36,7 +36,8 @@ Set this project up for the orchestrator way of working. The files are already i
       feature? If yes, propose REA (an MCP server for local analysis of binaries, JavaScript/Electron
       apps, .NET assemblies and websites; see `/study-feature`).
    10. The tracker page (one page to follow the project from a phone, rebuilt at each landing):
-      keep it as a local file only, or also publish it as a private page on the user's account?
+      keep it as a local file only, or also publish it as a private page on the user's account,
+      where he can also answer decisions and give verdicts with buttons (read at each step)?
    Ask at most one follow-up round. Unanswered: keep the default and say so.
 
 3. **Write the answers** into `.claude-advisor/config.json` (keep its keys; the meaning of each is
