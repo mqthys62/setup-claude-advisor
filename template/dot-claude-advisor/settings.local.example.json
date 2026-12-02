@@ -1,0 +1,12 @@
+{
+  "statusLine": {
+    "type": "command",
+    "command": "python3 /ABSOLUTE/PATH/TO/PROJECT/.claude-advisor/tools/statusline_tap.py",
+    "refreshInterval": 60
+  },
+  "permissions": {
+    "allow": [
+      "Edit(~/.claude-advisor-work/**)"
+    ]
+  }
+}

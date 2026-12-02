@@ -1,0 +1,42 @@
+# config.json, key by key
+
+Paths are relative to the project unless absolute or starting with `~`.
+
+| Key | Meaning |
+|---|---|
+| `project` | The project's name, as the user says it. |
+| `language` | The language Claude uses with the user (`en`, `fr`, ...). Code, commits and files Claude reads stay in English unless the project says otherwise. |
+| `definition_of_done` | One or two sentences: when is a lot done? (e.g. "whole suite green, changelog line, seen working in the staging build"). |
+| `commands.setup` | Run first in a fresh gate tree (install dependencies), may be empty. |
+| `commands.build` | Build or compile check, may be empty. |
+| `commands.test` | The WHOLE test suite. Required: without it no gate is green. |
+| `commands.probe` | How a worker runs a filtered subset (e.g. `pytest -q -k`), quoted in briefs. |
+| `models.worker`, `models.scout` | Model of each sub-agent (`opus`, `sonnet`, `haiku`, `fable`, a full model id or `inherit`). Also written in `.claude/agents/*.md`; keep both equal. |
+| `workers.max` | Most workers at once in normal pacing. |
+| `workers.near_reset_bonus` | Extra workers allowed near the weekly reset when well under the line (0 = never). |
+| `workers.fallback` | Workers allowed when there is no quota reading. |
+| `quota.source` | `statusline` (the tap writes the reading), `manual` (`quota_gauge.py --set-used PCT`), `none`. |
+| `quota.file`, `quota.history` | Where the reading and its history live (git-ignored state). |
+| `quota.target_pct_at_reset` | Where the weekly use may stand at the reset. Near 100 uses the whole week; lower keeps a margin for the user's own use. |
+| `quota.head_start_pct` | Allowance at the week's start, melting to zero at the reset. |
+| `quota.over_line_stop_pct` | Points over the line at which no new worker starts. |
+| `quota.five_hour_stop_pct` | 5-hour window use at which no new worker starts. |
+| `quota.near_reset_hours` | How close to the reset the bonus may apply. |
+| `quota.reset_weekday`, `quota.reset_time` | Manual source only: the weekly reset, local time (`monday`, `09:00`). |
+| `quota.checkin_hours` | Interval of the periodic check-in. |
+| `protected_paths` | Glob patterns the guard hook refuses to edit (secrets, generated files, vendored code). |
+| `constraints` | Free sentences the user gave at kickoff (e.g. "never touch the production database"). |
+| `paths.state` | Git-ignored runtime state (quota readings, lot costs, gate records). |
+| `paths.work` | Git-ignored folder of the orchestrator's briefs (`work/briefs/LOT.md`). |
+| `paths.handbacks` | Where workers write their hand-back folders. Outside the checkout on purpose: Claude Code blocks an isolated worker's edits in the main checkout. `{project}` is the project's name. |
+| `paths.gates` | Where gate trees and gate records go. |
+| `gate.timeout_s` | Per command time limit in the gate. |
+| `land.branch` | The branch landings go to. |
+| `land.push` | `always` (push after each landing), `ask` (say it is ready), `never`. |
+| `land.state_docs` | Docs that must move in the same commit as a lot (`HANDOFF.md`, `CHANGELOG.md`, ...). |
+| `land.journal_marker` | The line in `HANDOFF.md` under which journal entries are inserted. |
+| `machine.busy_processes` | Process names during which no heavy job starts. |
+| `machine.max_load_per_cpu` | Load average per CPU above which no heavy job starts. |
+| `machine.hands_off_file` | If this file exists, no heavy job starts (the user's switch). |
+| `lot_cost.transcript_glob` | Where a worker's transcript is found (`{agent}` = its id). Internal Claude Code layout: may change. |
+| `lot_cost.weights` | Token weights for the cost estimate. An estimate: tune it to your plan. |

@@ -1,0 +1,73 @@
+{
+  "_doc": "Filled by /kickoff. Every key is explained in .claude-advisor/config-reference.md. Paths are relative to the project.",
+  "project": "",
+  "language": "en",
+  "definition_of_done": "",
+  "commands": {
+    "setup": "",
+    "build": "",
+    "test": "",
+    "probe": ""
+  },
+  "models": {
+    "worker": "opus",
+    "scout": "sonnet"
+  },
+  "workers": {
+    "max": 2,
+    "near_reset_bonus": 0,
+    "fallback": 1
+  },
+  "quota": {
+    "source": "statusline",
+    "file": ".claude-advisor/state/quota.json",
+    "history": ".claude-advisor/state/quota-history.jsonl",
+    "target_pct_at_reset": 95.0,
+    "head_start_pct": 5.0,
+    "over_line_stop_pct": 5.0,
+    "five_hour_stop_pct": 85.0,
+    "near_reset_hours": 36.0,
+    "reset_weekday": "",
+    "reset_time": "",
+    "checkin_hours": 3
+  },
+  "protected_paths": [
+    ".env",
+    ".env.*",
+    "**/*.pem",
+    "**/*.key"
+  ],
+  "constraints": [],
+  "paths": {
+    "state": ".claude-advisor/state",
+    "work": ".claude-advisor/work",
+    "handbacks": "~/.claude-advisor-work/{project}/handbacks",
+    "gates": ".claude-advisor/state/gates"
+  },
+  "gate": {
+    "timeout_s": 3600
+  },
+  "land": {
+    "branch": "main",
+    "push": "ask",
+    "state_docs": [
+      "HANDOFF.md"
+    ],
+    "journal_marker": "<!-- advisor:journal -->"
+  },
+  "machine": {
+    "busy_processes": [],
+    "max_load_per_cpu": 0.8,
+    "hands_off_file": ".claude-advisor/state/hands-off"
+  },
+  "lot_cost": {
+    "transcript_glob": "~/.claude/projects/*/*/subagents/agent-{agent}.jsonl",
+    "weights": {
+      "input": 1.0,
+      "cache_write_5m": 1.25,
+      "cache_write_1h": 2.0,
+      "cache_read": 0.1,
+      "output": 5.0
+    }
+  }
+}
