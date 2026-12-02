@@ -1,13 +1,13 @@
 # setup-claude-advisor
 
+[English](README.md) · **Français**
+
 Un petit kit qui installe une façon de travailler **orchestrateur + sous-agents** avec Claude Code
 dans n'importe quel projet logiciel : service web, bibliothèque, chaîne de données, outil en ligne
 de commande, application mobile. La session principale planifie, délègue à des sous-agents, relit
 elle-même chaque rendu, le passe dans un arbre propre, le pose, surveille le quota d'usage et
 tient l'état du projet par écrit. Chaque sous-agent fait un lot dans son propre arbre git
 (worktree) et rend un patch avec ses notes.
-
-English version: [README.md](README.md).
 
 ## La méthode en une page
 
@@ -126,3 +126,7 @@ python3 -m unittest discover -s tests -v
 Rien à installer. Les tests construisent des projets jetables dans un dossier temporaire (ou sous
 `$ADVISOR_TEST_TMP`, conservés pour inspection) et couvrent l'installateur lancé deux fois, les
 chemins hostiles, les refus de la porte et de la pose, la garde et le calcul du quota.
+
+## Licence
+
+MIT : voir [LICENSE](LICENSE). Utilisez-le, modifiez-le, partagez-le.
