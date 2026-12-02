@@ -32,10 +32,17 @@ lot in their own git worktree and hand back a patch with notes.
    (each question asked once), a ledger, `/resume-project` and `/checkpoint-project`.
 8. **Safety.** No bulk delete, no `sudo`, processes stopped by PID, secrets never printed,
    outward-facing actions confirmed, one heavy job at a time, tool output treated as data.
-9. **Measurable goal.** "Done" is counted against an explicit ledger (proven / deferred with a
-   reason / to do), with numbers at each step.
+9. **Measurable goal.** "Done" is counted against an explicit ledger (proven / to test /
+   deferred with a reason / to do), with numbers at each step.
 10. **Talking to the user.** Short, in the user's language, readable on a phone: done, proofs,
     to test, questions.
+11. **Tools.** The MCP servers, skills and CLIs the project relies on are recorded at kickoff and
+    checked at each resume. A dedicated tool before ad hoc shell; an MCP tool that writes outside
+    the machine needs the user's word; least privilege; nothing installed without the user's word;
+    a procedure done three times becomes a tested script or a skill.
+12. **Tracker.** One page the user can follow from a phone (home, work, progress, decisions, to
+    test, quota), built from the state files at every landing, published as a private page only
+    with the user's yes; the user's answers on it are copied into the decisions list.
 
 Why each rule exists: [docs/method.md](docs/method.md). A worked example on a small REST API:
 [docs/example-rest-api.md](docs/example-rest-api.md).
@@ -52,8 +59,9 @@ Or, with no command at all: open Claude Code in the project and say *"Read
 ~/setup-claude-advisor/KICKOFF.md and set this project up."*
 
 `/kickoff` asks a few questions (test and build commands, definition of done, language, number
-of workers and their model, quota target, constraints), fills `.claude-advisor/config.json`,
-checks the commands once and proposes the settings (guard hook, status line) for you to accept.
+of workers and their model, quota target, constraints, the tools the project relies on, whether
+to publish the tracker page), fills `.claude-advisor/config.json`, checks the commands once and
+proposes the settings (guard hook, status line) for you to accept.
 
 ## What gets installed
 
@@ -61,20 +69,34 @@ checks the commands once and proposes the settings (guard hook, status line) for
 |---|---|
 | `CLAUDE.md` block between markers | The short rules, plus an import of `.claude-advisor/method.md` |
 | `.claude/agents/worker.md`, `scout.md` | The worker (own worktree, no sub-agents) and a read-only scout |
-| `.claude/skills/*/SKILL.md` | `/kickoff`, `/resume-project`, `/checkpoint-project`, `/quota`, `/write-brief`, `/land-lot`, `/check-in` |
+| `.claude/skills/*/SKILL.md` | `/kickoff`, `/resume-project`, `/checkpoint-project`, `/quota`, `/write-brief`, `/land-lot`, `/check-in`, `/tracker` |
 | `.claude/hooks/advisor_guard.py` | Example PreToolUse guard: blocks `rm`, `sudo`, `git clean`, forced pushes, edits of protected paths |
 | `.claude-advisor/config.json` | The per-project configuration ([key reference](template/dot-claude-advisor/config-reference.md)) |
 | `.claude-advisor/method.md` | The full rules, imported by `CLAUDE.md` |
-| `.claude-advisor/templates/` | Brief, hand-back notes, handoff entry, changelog entry |
+| `.claude-advisor/templates/` | Brief, hand-back notes, handoff entry, changelog entry, project skill |
 | `.claude-advisor/decisions.md`, `ledger.md`, `memory/INDEX.md`, `HANDOFF.md` | The project's state, created once, never overwritten |
-| `.claude-advisor/tools/` | `quota_gauge.py`, `statusline_tap.py`, `lot_cost.py`, `gate.py`, `land.py`, `machine_free.py` |
-| `.claude-advisor/settings*.example.json` | Settings that `/kickoff` proposes to merge (never merged silently) |
+| `.claude-advisor/tools/` | `quota_gauge.py`, `statusline_tap.py`, `lot_cost.py`, `gate.py`, `land.py`, `machine_free.py`, `tools_check.py`, `tracker_build.py` |
+| `.claude-advisor/settings*.example.json`, `mcp.example.json` | Settings and a project MCP server declaration that `/kickoff` proposes (never merged silently) |
 
 The installer is idempotent, dry-run by default, writes only inside the target, refuses any path
 that would leave it (`..`, symlinks), and never replaces a file without a dated backup. Files that
 belong to the project (config, handoff, ledger, decisions, memory) are created once and then left
 alone. Backups (`NAME.bak-YYYYMMDD-HHMMSS`) stay next to the file they saved: review them, do not
 commit them, delete them yourself when done.
+
+## Tools and the tracker page
+
+- **Tools** ([docs/tools.md](docs/tools.md)): how to choose MCP servers, skills and CLIs by need,
+  declare a project server in `.mcp.json` with its secrets in the environment, give or deny tools
+  to the worker and the scout, and when a tested script beats a skill. The config's `tools`
+  section is the list; `/resume-project` reports each gap in one line. A script can check CLIs;
+  only Claude can see which MCP servers and skills its session has.
+- **Tracker** ([docs/tracker.md](docs/tracker.md)): `tracker_build.py` writes one self-contained
+  HTML page (no external request, light and dark, phone width) from `HANDOFF.md`, the ledger, the
+  decisions and the state folder; it computes the counts, shows a drop, and refuses to call the
+  page clean when it looks like it holds an e-mail, a home path or a key. `/tracker` rebuilds it
+  after each landing and, once you said yes, republishes it as a private page at the same address.
+  You answer open decisions with a comment on the page, in the conversation, or in `decisions.md`.
 
 ## Adapting it
 
@@ -92,6 +114,8 @@ commit them, delete them yourself when done.
   in an open session.
 - It changes nothing outside the project: no user settings, no plugins, no global hooks.
 - It does not commit or push the setup: you review it first.
+- It publishes nothing without your yes: the tracker page stays a local file until you agree,
+  and it installs or enables no MCP server, plugin or skill on its own.
 - It is not a sandbox. The guard and the rules lower the risk of a mistake; permissions, worktree
   isolation and your review are what actually protect the project.
 - It does not make a weak test suite strong: the gate is only as good as `commands.test`.
@@ -103,6 +127,8 @@ commit them, delete them yourself when done.
   again if something does not load.
 - The lot cost reads worker transcripts from an internal Claude Code location that may move; it
   then measures quota points only.
+- Publishing the tracker needs Claude Code artifacts (a claude.ai plan that has them, a signed-in
+  session); without them the page stays a local file you open in a browser.
 - The quota gauge is advice, not enforcement, and the weekly percentage covers all your sessions
   on the account, not only this project.
 - Tested on Linux with Python 3; the tools use the standard library only. Windows without WSL is
@@ -116,7 +142,8 @@ python3 -m unittest discover -s tests -v
 
 No dependency to install. The tests build scratch projects in a temporary folder (or under
 `$ADVISOR_TEST_TMP`, kept for inspection) and cover the installer run twice, hostile paths, the
-gate and landing refusals, the guard and the quota maths.
+gate and landing refusals, the guard, the quota maths, the tools check and the tracker page
+(hostile content, deterministic output, no external request).
 
 ## License
 

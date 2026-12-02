@@ -18,10 +18,15 @@ Claude reads `pyproject.toml` and the CI file, then asks once, with its guesses:
 > build: `python -m compileall -q src`; setup: `pip install -e .[test]`; filtered: `pytest -q -k`.
 > 3. Done = suite green + changelog line. 4. Language: English. 5. Two workers, opus; scout sonnet.
 > 6. Subscription, target 95 % at the reset. 7. Protected: `.env`, `migrations/` (generated).
-> 8. Push: ask each time. State docs: HANDOFF.md, CHANGELOG.md.
+> 8. Push: ask each time. State docs: HANDOFF.md, CHANGELOG.md. 9. Tools: CLIs `git`, `pytest`,
+> `ruff`, the code host's CLI; MCP servers in this session: an issue tracker (writes outward) and
+> a documentation lookup (read-only); no project skill yet. 10. Tracker page: local only, or also
+> published as a private page?
 
-The user corrects one thing ("push after each green landing is fine"). Claude writes the config,
-records the standing permission in `decisions.md`, runs the build and the suite once (`142
+The user corrects one thing ("push after each green landing is fine") and says yes to the
+published tracker. Claude writes the config (the `tools` section marks the issue tracker
+`writes_outward: true`; the worker keeps no MCP tool, the scout gets the documentation lookup),
+records the standing permissions in `decisions.md`, runs the build and the suite once (`142
 passed`), proposes the settings diff, and seeds the ledger from the open issues:
 
 | Id | Requirement | Status |
@@ -73,14 +78,23 @@ the new head).
 ## 4. Report to the user
 
 > **Done**: pagination on `GET /books` (B1) and double returns refused (L1), both landed and
-> pushed. **Proofs**: gate green on each head, 151 then 154 tests passed. Ledger: 2 proven, 0
-> deferred, 0 to do (was 0 / 0 / 2). **To test**: `GET /books?limit=5`, then follow `next`.
-> **Question**: a `limit` above 100 is refused with 400; clamp it to 100 instead?
+> pushed. **Proofs**: gate green on each head, 151 then 154 tests passed. Ledger: 1 proven, 1 to
+> test, 0 deferred, 0 to do (was 0 / 0 / 0 / 2). **To test**: `GET /books?limit=5`, then follow
+> `next` (B1 stays "to test" until you say it works). **Question D1**: a `limit` above 100 is
+> refused with 400; clamp it to 100 instead? Tracker page updated.
+
+After each landing `/land-lot` ran `/tracker`: the page shows B1 under "To test", D1 under
+"Decisions", both lots as landed, and the quota line. The first publish happened once, after the
+user's yes; the address went into `tracker.url`, and each later build updates that same page. The
+user answers on the page with a comment, `D1: refuse`; at the next step Claude moves D1 to
+"Answered" with the date and "page comment", and the page shows it.
 
 ## 5. Later
 
 - `/loop 3h /check-in` while the user is away: each check-in says "nothing moved" in one line
-  until a hand-back arrives.
+  until a hand-back arrives, then lands it and rebuilds the tracker.
+- Next session, `/resume-project` says in one line that `ruff` is not on PATH on this machine,
+  before any work; Claude does not install it, the user does.
 - Before closing: `/checkpoint-project`. Next morning: `/resume-project`.
 - `python3 .claude-advisor/tools/lot_cost.py stats` after a few lots says what a "backend" lot
   usually costs, which sizes the next week's plan.

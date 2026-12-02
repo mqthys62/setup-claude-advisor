@@ -69,5 +69,24 @@
       "cache_read": 0.1,
       "output": 5.0
     }
+  },
+  "tools": {
+    "mcp_servers": [],
+    "skills": [],
+    "clis": [
+      {
+        "name": "git",
+        "for": "version control (the kit needs it)"
+      },
+      {
+        "name": "python3",
+        "for": "the kit's tools"
+      }
+    ]
+  },
+  "tracker": {
+    "file": ".claude-advisor/state/tracker.html",
+    "publish": "ask",
+    "url": ""
   }
 }

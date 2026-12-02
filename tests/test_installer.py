@@ -38,8 +38,15 @@ class InstallerTests(ScratchCase):
         refused, _ = run_install(t, apply=True)
         self.assertEqual(refused, 0)
         for rel in (".claude/agents/worker.md", ".claude/skills/kickoff/SKILL.md", ".claude/hooks/advisor_guard.py",
-                    ".claude-advisor/config.json", ".claude-advisor/tools/gate.py", "HANDOFF.md", "CLAUDE.md"):
+                    ".claude-advisor/config.json", ".claude-advisor/tools/gate.py", "HANDOFF.md", "CLAUDE.md",
+                    ".claude/skills/tracker/SKILL.md", ".claude-advisor/tools/tracker_build.py",
+                    ".claude-advisor/tools/tools_check.py", ".claude-advisor/templates/skill.md",
+                    ".claude-advisor/mcp.example.json"):
             self.assertTrue(os.path.isfile(os.path.join(t, rel)), rel)
+        json.loads(read_file(os.path.join(t, ".claude-advisor", "mcp.example.json")))  # valid JSON
+        self.assertIn("mcp__*", read_file(os.path.join(t, ".claude", "agents", "worker.md")))
+        # the tracker's default output is git-ignored by the installed .gitignore
+        self.assertIn("state/", read_file(os.path.join(t, ".claude-advisor", ".gitignore")))
         before = snapshot(t)
         refused, lines = run_install(t, apply=True)
         self.assertEqual(refused, 0)

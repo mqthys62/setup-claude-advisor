@@ -40,3 +40,9 @@ Paths are relative to the project unless absolute or starting with `~`.
 | `machine.hands_off_file` | If this file exists, no heavy job starts (the user's switch). |
 | `lot_cost.transcript_glob` | Where a worker's transcript is found (`{agent}` = its id). Internal Claude Code layout: may change. |
 | `lot_cost.weights` | Token weights for the cost estimate. An estimate: tune it to your plan. |
+| `tools.mcp_servers` | MCP servers the project relies on: `name` (as configured), `for` (what it is used for), `writes_outward` (`true` when it can act outside the machine: tickets, chat, deploy, mail, payments; each such use needs the user's word unless a standing permission is recorded). |
+| `tools.skills` | Skills the project relies on: `name`, `for`. Checked by Claude at each resume against its own skill list. |
+| `tools.clis` | Command-line tools the project relies on: `name` (a plain command name), `for`. `tools_check.py` looks each up on PATH; it never runs them. |
+| `tracker.file` | Where `tracker_build.py` writes the page. Must be inside the project; the default is in the git-ignored state folder. |
+| `tracker.publish` | `ask` (ask the user once), `yes` (publish as a private page after each build), `no` (local file only). Publishing sends the page off the machine. |
+| `tracker.url` | The page's address, written after the first publish so that every later publish updates the same page. Empty: never published. |

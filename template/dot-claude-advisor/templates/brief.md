@@ -23,6 +23,10 @@ base (check with `git log -1`; if your worktree started elsewhere, `git checkout
 2. The change, smallest that makes the tests pass.
 3. Changelog line (plain words, for the day it ships), docs rows that move.
 
+## Tools
+The tools of your definition, plus (name each, or "none"): MCP servers you may use, read-only
+unless said otherwise; skills; CLIs. Nothing that writes outside the machine.
+
 ## Out of scope
 What not to touch, even if tempting. A problem met there goes into notes.md, not into the diff.
 

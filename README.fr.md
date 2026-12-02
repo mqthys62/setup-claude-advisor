@@ -37,10 +37,19 @@ tient l'état du projet par écrit. Chaque sous-agent fait un lot dans son propr
 8. **Sécurité.** Pas de suppression en masse, pas de `sudo`, processus arrêtés par PID, secrets
    jamais affichés, actions tournées vers l'extérieur confirmées, une tâche lourde à la fois, le
    contenu des outils traité comme des données.
-9. **But mesurable.** « Fini » se compte contre un registre explicite (prouvé / reporté avec sa
-   raison / à faire), avec les chiffres à chaque étape.
+9. **But mesurable.** « Fini » se compte contre un registre explicite (prouvé / à tester /
+   reporté avec sa raison / à faire), avec les chiffres à chaque étape.
 10. **Parler à l'utilisateur.** Court, dans sa langue, lisible sur un téléphone : fait, preuves, à
     tester, questions.
+11. **Outils.** Les serveurs MCP, les skills et les outils en ligne de commande dont le projet
+    dépend sont notés à la mise en route et vérifiés à chaque reprise. Un outil dédié plutôt que du shell improvisé ;
+    un outil MCP qui écrit hors de la machine demande l'accord de l'utilisateur ; le moindre
+    privilège ; rien d'installé sans son accord ; une procédure faite trois fois à la main devient
+    un script testé ou un skill.
+12. **Tableau de suivi.** Une page à suivre depuis un téléphone (accueil, travail, avancement,
+    décisions, à tester, quota), reconstruite à partir des fichiers d'état à chaque pose, publiée
+    en page privée seulement avec l'accord de l'utilisateur ; les réponses qu'il y donne sont
+    recopiées dans la liste des décisions.
 
 Les raisons de chaque règle : [docs/method.md](docs/method.md) (en anglais). Un exemple complet sur
 une petite API REST : [docs/example-rest-api.md](docs/example-rest-api.md).
@@ -57,7 +66,8 @@ Ou sans aucune commande : ouvrir Claude Code dans le projet et dire *« Lis
 ~/setup-claude-advisor/KICKOFF.md et installe ce projet. »*
 
 `/kickoff` pose quelques questions (commandes de test et de compilation, définition de « fini »,
-langue, nombre de sous-agents et leur modèle, cible de quota, contraintes), remplit
+langue, nombre de sous-agents et leur modèle, cible de quota, contraintes, outils dont le projet
+dépend, publication ou non du tableau de suivi), remplit
 `.claude-advisor/config.json`, essaie les commandes une fois et propose les réglages (garde,
 ligne d'état) que vous acceptez ou non.
 
@@ -67,20 +77,37 @@ ligne d'état) que vous acceptez ou non.
 |---|---|
 | Un bloc dans `CLAUDE.md`, entre marqueurs | Les règles courtes, et l'import de `.claude-advisor/method.md` |
 | `.claude/agents/worker.md`, `scout.md` | Le sous-agent (son propre arbre, pas de sous-agents) et un éclaireur en lecture seule |
-| `.claude/skills/*/SKILL.md` | `/kickoff`, `/resume-project`, `/checkpoint-project`, `/quota`, `/write-brief`, `/land-lot`, `/check-in` |
+| `.claude/skills/*/SKILL.md` | `/kickoff`, `/resume-project`, `/checkpoint-project`, `/quota`, `/write-brief`, `/land-lot`, `/check-in`, `/tracker` |
 | `.claude/hooks/advisor_guard.py` | Exemple de garde PreToolUse : bloque `rm`, `sudo`, `git clean`, les push forcés, l'écriture des chemins protégés |
 | `.claude-advisor/config.json` | La configuration du projet ([référence des clés](template/dot-claude-advisor/config-reference.md)) |
 | `.claude-advisor/method.md` | Les règles complètes, importées par `CLAUDE.md` |
-| `.claude-advisor/templates/` | Consigne, notes de rendu, entrée de relais, entrée de changelog |
+| `.claude-advisor/templates/` | Consigne, notes de rendu, entrée de relais, entrée de changelog, skill de projet |
 | `decisions.md`, `ledger.md`, `memory/INDEX.md`, `HANDOFF.md` | L'état du projet : créés une fois, jamais écrasés |
-| `.claude-advisor/tools/` | Jauge de quota, relevé par la ligne d'état, coût des lots, porte, pose, « machine libre ? » |
-| `.claude-advisor/settings*.example.json` | Les réglages que `/kickoff` propose de fusionner (jamais en silence) |
+| `.claude-advisor/tools/` | Jauge de quota, relevé par la ligne d'état, coût des lots, porte, pose, « machine libre ? », vérification des outils, tableau de suivi |
+| `.claude-advisor/settings*.example.json`, `mcp.example.json` | Les réglages et la déclaration d'un serveur MCP de projet que `/kickoff` propose (jamais fusionnés en silence) |
 
 L'installateur est idempotent, en simulation par défaut, n'écrit que dans le projet cible, refuse
 tout chemin qui en sortirait (`..`, liens symboliques) et ne remplace jamais un fichier sans copie
 datée. Les fichiers propres au projet (configuration, relais, registre, décisions, mémoire) sont
 créés une fois puis laissés tels quels. Les copies (`NOM.bak-AAAAMMJJ-HHMMSS`) restent à côté du fichier
 qu'elles sauvent : relisez-les, ne les commitez pas, supprimez-les vous-même ensuite.
+
+## Les outils et le tableau de suivi
+
+- **Outils** ([docs/tools.md](docs/tools.md), en anglais) : choisir serveurs MCP, skills et outils
+  en ligne de commande selon le besoin, déclarer un serveur de projet dans `.mcp.json` avec ses
+  secrets dans l'environnement, donner ou retirer des outils au sous-agent et à l'éclaireur, et
+  savoir quand un script testé vaut mieux qu'un skill. La section `tools` de la configuration en
+  fait la liste ; `/resume-project` signale chaque manque en une ligne. Un script peut vérifier
+  les outils en ligne de commande ; seul Claude voit quels serveurs MCP et quels skills sa
+  session a chargés.
+- **Tableau de suivi** ([docs/tracker.md](docs/tracker.md), en anglais) : `tracker_build.py`
+  écrit une page HTML autonome (aucune requête externe, clair et sombre, largeur de téléphone) à
+  partir de `HANDOFF.md`, du registre, des décisions et du dossier d'état ; il calcule les
+  compteurs, montre une baisse, et refuse de déclarer la page propre si elle semble contenir une
+  adresse e-mail, un chemin personnel ou une clé. `/tracker` la reconstruit après chaque pose et,
+  une fois votre accord donné, la republie en page privée à la même adresse. Vous répondez aux
+  décisions ouvertes par un commentaire sur la page, dans la conversation ou dans `decisions.md`.
 
 ## L'adapter
 
@@ -100,6 +127,8 @@ qu'elles sauvent : relisez-les, ne les commitez pas, supprimez-les vous-même en
   `/loop` dans une session ouverte.
 - Il ne touche à rien hors du projet : ni réglages utilisateur, ni plugins, ni hooks globaux.
 - Il ne commite ni ne pousse l'installation : vous la relisez d'abord.
+- Il ne publie rien sans votre accord : le tableau de suivi reste un fichier local tant que vous
+  n'avez pas dit oui, et il n'installe ni n'active de lui-même aucun serveur MCP, plugin ou skill.
 - Ce n'est pas un bac à sable. La garde et les règles réduisent le risque d'erreur ; ce qui protège
   vraiment le projet, ce sont les permissions, l'isolation par worktree et votre relecture.
 - Il ne rend pas solide une suite de tests faible : la porte vaut ce que vaut `commands.test`.
@@ -112,6 +141,9 @@ qu'elles sauvent : relisez-les, ne les commitez pas, supprimez-les vous-même en
   charge pas.
 - Le coût des lots lit les transcriptions des sous-agents à un emplacement interne de Claude Code
   qui peut changer ; il ne mesure alors que les points de quota.
+- Publier le tableau de suivi demande les artifacts de Claude Code (une offre claude.ai qui les
+  inclut, une session connectée) ; sans eux, la page reste un fichier local à ouvrir dans un
+  navigateur.
 - La jauge conseille, elle n'impose rien, et le pourcentage hebdomadaire couvre toutes vos
   sessions sur le compte, pas seulement ce projet.
 - Testé sous Linux avec Python 3 ; les outils n'utilisent que la bibliothèque standard. Windows
@@ -125,7 +157,9 @@ python3 -m unittest discover -s tests -v
 
 Rien à installer. Les tests construisent des projets jetables dans un dossier temporaire (ou sous
 `$ADVISOR_TEST_TMP`, conservés pour inspection) et couvrent l'installateur lancé deux fois, les
-chemins hostiles, les refus de la porte et de la pose, la garde et le calcul du quota.
+chemins hostiles, les refus de la porte et de la pose, la garde, le calcul du quota, la
+vérification des outils et le tableau de suivi (contenu hostile, sortie identique pour un même
+état, aucune requête externe).
 
 ## Licence
 

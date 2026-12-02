@@ -46,6 +46,19 @@ DEFAULTS = {
         "transcript_glob": "~/.claude/projects/*/*/subagents/agent-{agent}.jsonl",
         "weights": {"input": 1.0, "cache_write_5m": 1.25, "cache_write_1h": 2.0, "cache_read": 0.1, "output": 5.0},
     },
+    # What the project relies on, recorded at kickoff and checked at each resume.
+    # mcp_servers: [{"name", "for", "writes_outward"}]; skills: [{"name", "for"}]; clis: [{"name", "for"}]
+    "tools": {
+        "mcp_servers": [],
+        "skills": [],
+        "clis": [{"name": "git", "for": "version control (the kit needs it)"},
+                 {"name": "python3", "for": "the kit's tools"}],
+    },
+    "tracker": {
+        "file": ".claude-advisor/state/tracker.html",  # git-ignored
+        "publish": "ask",                               # ask | yes | no: publishing leaves the machine
+        "url": "",                                      # the page's address, kept after the first publish
+    },
 }
 
 

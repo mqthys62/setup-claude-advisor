@@ -15,7 +15,9 @@ Talk to the user in their language from the first message.
 3. **Interview and configure.** Follow `.claude/skills/kickoff/SKILL.md` in the project (the
    `/kickoff` skill): look before asking, one numbered message of questions with your guesses filled
    in, write `.claude-advisor/config.json`, check the test and build commands once, propose (never
-   silently apply) the settings, seed `HANDOFF.md` and the ledger.
+   silently apply) the settings, seed `HANDOFF.md` and the ledger, take stock of the tools the
+   session has (MCP servers, skills, CLIs) and record the ones the project relies on, build the
+   tracker page (published only if the user says yes).
    If `/kickoff` is not offered in this session, read that SKILL.md file and follow it directly.
 
 4. **Report.** What was installed, what was checked with its counts, what was not, the questions left.

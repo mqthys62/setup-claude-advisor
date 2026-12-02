@@ -6,6 +6,8 @@
 - Before launching a worker: `python3 .claude-advisor/tools/quota_gauge.py`. Always name the model.
 - Land only what passed `python3 .claude-advisor/tools/gate.py LOT` (whole suite green, clean tree).
 - Never `rm` or `sudo`; never print a secret; ask before anything outward-facing or irreversible.
+- Tools: the config's `tools` section says what the project relies on; an MCP tool that writes
+  outside the machine is outward-facing. After each landing: `/tracker` (the page the user follows).
 - Speak to the user in the config's `language`: short, done / proofs / to test / questions.
 - The full rules (imported):
 

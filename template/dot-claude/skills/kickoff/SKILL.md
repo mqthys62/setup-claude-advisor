@@ -10,6 +10,11 @@ Set this project up for the orchestrator way of working. The files are already i
 1. **Look first, ask second.** Read `.claude-advisor/config.json`, `CLAUDE.md`, the README, the
    build files (package.json, pyproject.toml, Makefile, go.mod, Cargo.toml, build.gradle...), the CI
    config, `git log --oneline -15`, `git remote -v`. Guess every answer you can.
+   **Take stock of the tools this session really has**: MCP servers (your tools named
+   `mcp__<server>__...`; for each, whether it only reads or also writes outside the machine), skills
+   (your skill list), sub-agent types, `.mcp.json` if the project has one (names only: never print
+   its values), and the CLIs on PATH that matter for this project (`command -v` each: the version
+   control host's CLI, the test runner, linter, formatter, container tool, package manager...).
 
 2. **Interview, one message, numbered, with your guesses filled in** so the user only corrects:
    1. Project name, and in one line what it is.
@@ -25,12 +30,26 @@ Set this project up for the orchestrator way of working. The files are already i
       processes during which no heavy job may run, anything else.
    8. Push after each green landing: always, ask each time, never? Which docs record state and
       must move with each lot (HANDOFF.md always; CHANGELOG.md? a feature list?)
+   9. Tools the project relies on (your proposal from step 1): which MCP servers (what each is for,
+      which ones write outward), which skills, which CLIs. Proposed, never installed or enabled here.
+   10. The tracker page (one page to follow the project from a phone, rebuilt at each landing):
+      keep it as a local file only, or also publish it as a private page on the user's account?
    Ask at most one follow-up round. Unanswered: keep the default and say so.
 
 3. **Write the answers** into `.claude-advisor/config.json` (keep its keys; the meaning of each is
    in `.claude-advisor/config-reference.md`). Put the worker's and scout's models into the `model:`
    line of `.claude/agents/worker.md` and `.claude/agents/scout.md`. Record each answer that is a
    standing permission (e.g. push) in `.claude-advisor/decisions.md` with today's date (`date`).
+   The tools go into the `tools` section (`mcp_servers` with `name`, `for`, `writes_outward`;
+   `skills` and `clis` with `name`, `for`); the tracker answer into `tracker.publish` (`yes` / `no`).
+   Sub-agent tools, by least privilege: the worker is installed with no MCP tool
+   (`disallowedTools: Agent, Artifact, mcp__*`) and the scout with a read-only list. When a worker or
+   the scout needs a server, propose the change in its `.md` file (the scout: add
+   `mcp__<server>__*` to its `tools` line; the worker: in `disallowedTools`, replace `mcp__*` by
+   `mcp__<server>` for each server it must not use, outward-writing ones first) and apply it only
+   with the user's yes. A project-scope MCP server is
+   proposed as a `.mcp.json` diff (example: `.claude-advisor/mcp.example.json`, secrets as
+   `${VAR}` from the environment), never written silently.
 
 4. **Check the commands for real**, once each, in the main checkout (they must not modify tracked
    files): build, then test. Note the counts. A red is reported with its output; do not fix the
@@ -49,7 +68,8 @@ Set this project up for the orchestrator way of working. The files are already i
    (the explicit list "done" is counted against: from the README, issues, a spec, or the user's
    words; ask if none exists), `.claude-advisor/memory/INDEX.md` (one line per fact learnt now).
 
-7. **Gauge once**: `python3 .claude-advisor/tools/quota_gauge.py`.
+7. **Gauge once**: `python3 .claude-advisor/tools/quota_gauge.py`; **check the tools**:
+   `python3 .claude-advisor/tools/tools_check.py`; **build the tracker**: `/tracker`.
 
 8. **Report** in the configured language, short: what was set, what was checked (with counts),
    what was not (and why), the questions left. Suggest the periodic check-in: `/loop <checkin_hours>h /check-in`.

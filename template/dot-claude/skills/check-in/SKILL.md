@@ -9,9 +9,11 @@ Periodic check-in. Be brief: this runs every few hours.
 2. Workers: any that finished since the last check-in (their "ready" or "stopped" line)? Any hand-back
    folder under `paths.handbacks` not yet reviewed? Do not poll a running worker; the harness tells
    you when it ends.
-3. `.claude-advisor/decisions.md`: answers the user added since last time (apply them).
+3. The user's answers since last time (conversation, `.claude-advisor/decisions.md`, comments on
+   the tracker page when it is published): apply them as `/tracker` says.
 4. Then:
    - Nothing moved: answer in ONE line (time, quota line short, "nothing moved") and end the turn.
+   - Something moved (an answer, a lot, a count): `/tracker`, then one or two lines.
    - A hand-back is ready: run `/land-lot <lot>`.
    - The gauge allows more workers than run and briefed work exists: launch it (model named).
    - The quota is spent or close to it: finish cleanly, `/checkpoint-project`, tell the user.

@@ -107,9 +107,41 @@ that ask the same thing twice.
 
 ## Why a ledger
 
-"Almost done" is not a number. A ledger of explicit rows, each proven (with its proof), deferred
-(with its reason) or to do, makes progress measurable and makes regressions visible. It also
-protects the user's priorities: work that moves no row is visible as such.
+"Almost done" is not a number. A ledger of explicit rows, each proven (with its proof), to test,
+deferred (with its reason) or to do, makes progress measurable and makes regressions visible. It
+also protects the user's priorities: work that moves no row is visible as such. "To test" exists
+because landed is not the same as seen working: a row the user must try stays there, with what to
+try and where, until the user's word becomes its proof.
+
+## Why these tool rules
+
+- **Recorded at kickoff, checked at resume.** A session that silently lacks a server or a CLI
+  the project relies on fails late and confusingly (a "fix" never tested because the test runner
+  was missing). One line per gap, before any work, costs nothing.
+- **A dedicated tool before ad hoc shell.** A tool or skill made for the job has its checks built
+  in; a one-off shell pipeline has none and is rewritten, slightly differently, each time.
+- **Outward-writing MCP tools are outward actions.** A comment on a ticket, a chat message, a
+  deploy: they reach other people and cannot be taken back, exactly like a push.
+- **Least privilege.** A read-only account cannot be talked into deleting data. Project scope
+  keeps a server where it is needed instead of in every project of the user.
+- **Nothing installed without the user's word.** An MCP server, a plugin or a skill runs with the
+  user's rights and reads what Claude reads; adding one is the user's decision.
+- **Secrets in the environment.** A committed file is copied to every clone, forever.
+- **Worker tools in the definition.** What a worker can touch is then reviewable in one file, not
+  scattered in prompts; the brief names which of them the lot needs.
+- **Three times by hand.** The third time shows it is a procedure. A tested script makes it cheap
+  and reliable; a skill keeps the judgement parts written down.
+
+## Why a tracker page, built from the state docs
+
+The user follows the project between other things, often on a phone; scrolling a conversation is
+not a way to know where a project stands. One page answers "where are we, what is running, what
+do you need from me". It is built from the files the method already keeps, so it cannot drift
+from them and nothing is typed twice. It is rebuilt at every landing, so it is never stale when
+it matters; a count that drops is shown, not smoothed over; answers given on it are copied into
+`decisions.md` with their date, so the files stay the single record. Publishing sends it off the
+machine: the first publish waits for the user's yes, and the build refuses to call a page clean
+when it looks like it holds an address, a home path or a key.
 
 ## Why short messages to the user
 

@@ -12,7 +12,13 @@ Catch up on this project, then continue:
    `git log --oneline -5`, `git worktree list`, open lots (`python3 .claude-advisor/tools/lot_cost.py stats`)
    and hand-back folders under `paths.handbacks` waiting for review.
 3. `python3 .claude-advisor/tools/quota_gauge.py`.
-4. Report in the configured language, a few lines: where we stand (ledger counts), what is waiting
-   (hand-backs to review, questions to the user), the next action, the number of workers the gauge
-   allows.
-5. If no blocking question is open, go on with the next action.
+4. **Tools**: `python3 .claude-advisor/tools/tools_check.py` finds the missing CLIs. It cannot see
+   this session's MCP servers or skills: compare the lists it prints with your own tools
+   (`mcp__<server>__...`) and skill list yourself. One line per gap ("MCP server X not loaded",
+   "skill Y missing", "CLI Z absent"), before any work. A gap is reported, not fixed silently: no
+   server, plugin or skill is installed or enabled without the user's word.
+5. `/tracker`: the user's answers applied, the page rebuilt (and republished when configured).
+6. Report in the configured language, a few lines: where we stand (ledger counts), what is waiting
+   (hand-backs to review, questions to the user), the tool gaps, the next action, the number of
+   workers the gauge allows.
+7. If no blocking question is open, go on with the next action.

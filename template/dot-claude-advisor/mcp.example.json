@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "docs-lookup": {
+      "type": "http",
+      "url": "https://mcp.example.com/mcp"
+    },
+    "db-readonly": {
+      "type": "stdio",
+      "command": "your-database-mcp-server",
+      "args": ["--read-only"],
+      "env": {
+        "DATABASE_URL": "${DATABASE_URL_READONLY}"
+      }
+    }
+  }
+}

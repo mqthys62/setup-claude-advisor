@@ -51,6 +51,12 @@ class GateLandTests(ScratchCase):
         self.assertIn("notes-of-someone.txt", status)
         self.assertIn(" M check.py", status)
         self.assertIn("not pushed", out[-1])
+        # the landing is recorded in the gate record (the tracker reads it) and is never repeated
+        rec = ac.read_json(os.path.join(ac.path_in(root, cfg["paths"]["gates"]), "l1.json"))
+        self.assertEqual(rec["landed"], git(root, "rev-parse", "HEAD").strip())
+        ok, out = land.land(root, cfg, "l1", apply=True, allow_missing_docs=True)
+        self.assertFalse(ok)
+        self.assertTrue(any("already landed" in p for p in out), out)
 
     def test_red_suite_never_lands(self):
         root, cfg = self.project()
