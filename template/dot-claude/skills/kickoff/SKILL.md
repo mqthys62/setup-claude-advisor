@@ -31,7 +31,10 @@ Set this project up for the orchestrator way of working. The files are already i
    8. Push after each green landing: always, ask each time, never? Which docs record state and
       must move with each lot (HANDOFF.md always; CHANGELOG.md? a feature list?)
    9. Tools the project relies on (your proposal from step 1): which MCP servers (what each is for,
-      which ones write outward), which skills, which CLIs. Proposed, never installed or enabled here.
+      which ones write outward), which skills, which CLIs. Proposed here; step 7 installs only what `tools.trusted` lists.
+      And: will this project study an existing application or tool to understand or reproduce a
+      feature? If yes, propose REA (an MCP server for local analysis of binaries, JavaScript/Electron
+      apps, .NET assemblies and websites; see `/study-feature`).
    10. The tracker page (one page to follow the project from a phone, rebuilt at each landing):
       keep it as a local file only, or also publish it as a private page on the user's account?
    Ask at most one follow-up round. Unanswered: keep the default and say so.
@@ -42,6 +45,16 @@ Set this project up for the orchestrator way of working. The files are already i
    standing permission (e.g. push) in `.claude-advisor/decisions.md` with today's date (`date`).
    The tools go into the `tools` section (`mcp_servers` with `name`, `for`, `writes_outward`;
    `skills` and `clis` with `name`, `for`); the tracker answer into `tracker.publish` (`yes` / `no`).
+   A yes to studying an application adds to `mcp_servers`: `{"name": "rea", "for": "study an
+   existing application locally (/study-feature)", "writes_outward": false, "needs": ["node",
+   "npx"]}`. REA is on the shipped trusted list (`tools.trusted`), so step 7 installs it without
+   asking. Its own setup does it (never `.mcp.json`): it registers the server for the user in his
+   Claude Code configuration, installs its skill, backs up what it edits. It needs npm and Node.js
+   22.x (22.23.4 or later), 24.x (24.22.1 or later) or 26.12.1 and later; native binaries also need
+   an analysis provider (Hopper, Ghidra, IDA or Kuna), which the trusted command does not install:
+   a commercial one is the user's choice and licence, so ask.
+   The trusted list itself (`tools.trusted`) changes only when the user names an entry, with its
+   official source (repository and package) and its install command.
    Sub-agent tools, by least privilege: the worker is installed with no MCP tool
    (`disallowedTools: Agent, Artifact, mcp__*`) and the scout with a read-only list. When a worker or
    the scout needs a server, propose the change in its `.md` file (the scout: add
@@ -69,7 +82,11 @@ Set this project up for the orchestrator way of working. The files are already i
    words; ask if none exists), `.claude-advisor/memory/INDEX.md` (one line per fact learnt now).
 
 7. **Gauge once**: `python3 .claude-advisor/tools/quota_gauge.py`; **check the tools**:
-   `python3 .claude-advisor/tools/tools_check.py`; **build the tracker**: `/tracker`.
+   `python3 .claude-advisor/tools/tools_check.py`, and install, without asking, each missing tool
+   that has an entry in `tools.trusted`: its `install` command exactly, then its `check`; one line
+   on what was installed and the one thing left to the user (`after`, e.g. restart Claude Code);
+   elevated rights, a paid account or a system-wide change: stop and ask; **build the tracker**:
+   `/tracker`.
 
 8. **Report** in the configured language, short: what was set, what was checked (with counts),
    what was not (and why), the questions left. Suggest the periodic check-in: `/loop <checkin_hours>h /check-in`.

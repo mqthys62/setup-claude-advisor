@@ -15,8 +15,11 @@ Catch up on this project, then continue:
 4. **Tools**: `python3 .claude-advisor/tools/tools_check.py` finds the missing CLIs. It cannot see
    this session's MCP servers or skills: compare the lists it prints with your own tools
    (`mcp__<server>__...`) and skill list yourself. One line per gap ("MCP server X not loaded",
-   "skill Y missing", "CLI Z absent"), before any work. A gap is reported, not fixed silently: no
-   server, plugin or skill is installed or enabled without the user's word.
+   "skill Y missing", "CLI Z absent"), before any work. A gap with an entry in `tools.trusted`
+   (printed by the check): install it now with that entry's command, exactly, without asking, run
+   its check, say in one line what was installed and the one thing left to the user (often: restart
+   Claude Code). Elevated rights, a paid account or a system-wide change: stop and ask. Any other
+   gap: reported and proposed, never installed or enabled without the user's word.
 5. `/tracker`: the user's answers applied, the page rebuilt (and republished when configured).
 6. Report in the configured language, a few lines: where we stand (ledger counts), what is waiting
    (hand-backs to review, questions to the user), the tool gaps, the next action, the number of

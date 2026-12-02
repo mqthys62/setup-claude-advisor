@@ -260,6 +260,51 @@ class ToolsCheckTests(unittest.TestCase):
         self.assertTrue(any("skill release-notes" in ln for ln in lines))
         self.assertIn("CLIs: 2 found, 2 missing", lines)
 
+    def test_cli_needed_by_an_mcp_server(self):
+        tools = {"clis": ["node"],
+                 "mcp_servers": [{"name": "study", "for": "local study", "needs": ["node", "npx", ""]},
+                                 {"name": "odd", "needs": "npx"}]}  # not a list: ignored
+        r = tools_check.check(tools, which=lambda n: "/usr/bin/node" if n == "node" else None)
+        self.assertEqual(r["found"], ["node"])
+        self.assertEqual(r["missing"], [("npx", "needed by MCP server study")])
+        self.assertIn("GAP: CLI npx not found on PATH (needed by MCP server study)", tools_check.report(r))
+
+    def test_trusted_entries_expected_by_the_project(self):
+        tools = {"mcp_servers": [{"name": "rea"}],
+                 "trusted": [{"name": "rea", "source": "official repo", "install": "setup --yes",
+                              "check": "doctor", "after": "restart"},
+                             {"name": "other", "source": "x", "install": "y"},       # not expected
+                             {"name": "kit", "kind": "skills", "source": "x", "install": "y"},
+                             {"name": "nosource", "install": "curl something"}]}  # no source: ignored
+        r = tools_check.check(tools, which=lambda n: None)
+        self.assertEqual([t["name"] for t in r["trusted"]], ["rea", "kit"])
+        self.assertEqual(r["trusted_unusable"], ["nosource"])
+        text = "\n".join(tools_check.report(r))
+        self.assertIn("rea: install `setup --yes`; check: doctor; left to the user: restart", text)
+        self.assertIn("Trusted entry nosource ignored", text)
+        self.assertNotIn("other", text)
+
+    def test_shipped_trusted_list(self):
+        trusted = {t["name"]: t for t in ac.DEFAULTS["tools"]["trusted"]}
+        rea = trusted["rea"]
+        self.assertIn("github.com/morluto/rea", rea["source"])
+        self.assertIn("rea-agents", rea["source"])
+        # scripted form of REA's own setup: no chooser, plan approved, never the commercial disassembler
+        self.assertIn("rea-agents@latest setup --client claude_code --yes", rea["install"])
+        self.assertNotIn("hopper", rea["install"].lower())
+        self.assertNotIn("--scope project", rea["install"])
+        self.assertFalse(rea["writes_outward"])
+        self.assertTrue(rea["after"])
+        for t in trusted.values():
+            for key in ("name", "kind", "source", "for", "install", "check", "needs", "writes_outward"):
+                self.assertIn(key, t)
+        self.assertIn("setup-claude-advisor", trusted)
+        # the reference documents the new keys
+        ref = read_file(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                     "template", "dot-claude-advisor", "config-reference.md"))
+        self.assertIn("`tools.trusted`", ref)
+        self.assertIn("`paths.study`", ref)
+
     def test_empty_section(self):
         r = tools_check.check({})
         self.assertEqual(tools_check.report(r), ["CLIs: 0 found, 0 missing"])
@@ -277,6 +322,12 @@ class DefaultsTests(unittest.TestCase):
         cfg = json.loads(read_file(path))
         cfg.pop("_doc")
         self.assertEqual(cfg, json.loads(json.dumps(ac.DEFAULTS)))
+
+    def test_study_folder_is_inside_the_ignored_kit_folder(self):
+        self.assertEqual(ac.DEFAULTS["paths"]["study"], ".claude-advisor/study")
+        ignore = read_file(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                        "template", "dot-claude-advisor", ".gitignore")).split()
+        self.assertIn("study/", ignore)
 
     def test_new_sections_have_safe_defaults(self):
         self.assertEqual(ac.DEFAULTS["tracker"]["publish"], "ask")

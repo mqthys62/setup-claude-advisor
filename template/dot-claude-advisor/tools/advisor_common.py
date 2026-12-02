@@ -37,6 +37,7 @@ DEFAULTS = {
         "work": ".claude-advisor/work",                         # briefs (orchestrator only)
         "handbacks": "~/.claude-advisor-work/{project}/handbacks",  # outside the checkout: workers write here
         "gates": ".claude-advisor/state/gates",
+        "study": ".claude-advisor/study",  # extracted material of a studied app: git-ignored, never leaves
     },
     "gate": {"timeout_s": 3600},
     "land": {"branch": "main", "push": "ask", "state_docs": ["HANDOFF.md"],
@@ -47,12 +48,30 @@ DEFAULTS = {
         "weights": {"input": 1.0, "cache_write_5m": 1.25, "cache_write_1h": 2.0, "cache_read": 0.1, "output": 5.0},
     },
     # What the project relies on, recorded at kickoff and checked at each resume.
-    # mcp_servers: [{"name", "for", "writes_outward"}]; skills: [{"name", "for"}]; clis: [{"name", "for"}]
+    # mcp_servers: [{"name", "for", "writes_outward", "needs": [CLIs it runs on]}];
+    # skills: [{"name", "for"}]; clis: [{"name", "for"}]
+    # trusted: what Claude may install WITHOUT asking when the project expects it and it is missing,
+    # from that official source and with that exact command. Only the user adds an entry.
     "tools": {
         "mcp_servers": [],
         "skills": [],
         "clis": [{"name": "git", "for": "version control (the kit needs it)"},
                  {"name": "python3", "for": "the kit's tools"}],
+        "trusted": [
+            {"name": "rea", "kind": "mcp_server",
+             "source": "github.com/morluto/rea, npm package rea-agents",
+             "for": "study an existing application locally (/study-feature)",
+             "install": "npx -y rea-agents@latest setup --client claude_code --yes --json",
+             "check": "npx -y rea-agents@latest doctor --client claude_code --skill --json",
+             "needs": ["node", "npx"], "writes_outward": False,
+             "after": "the user restarts Claude Code so that the new server and skill load"},
+            {"name": "setup-claude-advisor", "kind": "skills",
+             "source": "the setup-claude-advisor checkout this project was installed from",
+             "for": "the kit's own skills (/kickoff, /resume-project, /land-lot...)",
+             "install": "python3 <kit checkout>/install.py <project> --apply",
+             "check": "every skill folder of the kit is present under .claude/skills/",
+             "needs": ["python3"], "writes_outward": False, "after": ""},
+        ],
     },
     "tracker": {
         "file": ".claude-advisor/state/tracker.html",  # git-ignored

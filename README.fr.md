@@ -44,12 +44,18 @@ tient l'état du projet par écrit. Chaque sous-agent fait un lot dans son propr
 11. **Outils.** Les serveurs MCP, les skills et les outils en ligne de commande dont le projet
     dépend sont notés à la mise en route et vérifiés à chaque reprise. Un outil dédié plutôt que du shell improvisé ;
     un outil MCP qui écrit hors de la machine demande l'accord de l'utilisateur ; le moindre
-    privilège ; rien d'installé sans son accord ; une procédure faite trois fois à la main devient
+    privilège ; ce qui figure sur la liste de confiance de l'utilisateur est installé sans
+    demander, depuis sa source officielle, tout le reste seulement avec son accord ; une procédure faite trois fois à la main devient
     un script testé ou un skill.
 12. **Tableau de suivi.** Une page à suivre depuis un téléphone (accueil, travail, avancement,
     décisions, à tester, quota), reconstruite à partir des fichiers d'état à chaque pose, publiée
     en page privée seulement avec l'accord de l'utilisateur ; les réponses qu'il y donne sont
     recopiées dans la liste des décisions.
+13. **Étudier une application existante.** Pour comprendre ou reproduire une fonction d'un autre
+    programme, en local : seulement avec le droit de l'analyser, sans contourner aucune
+    protection, rien contre les serveurs d'autrui, la matière extraite gardée dans un seul dossier
+    ignoré par git, le comportement reproduit et jamais le contenu, par une spécification écrite
+    avec nos propres mots.
 
 Les raisons de chaque règle : [docs/method.md](docs/method.md) (en anglais). Un exemple complet sur
 une petite API REST : [docs/example-rest-api.md](docs/example-rest-api.md).
@@ -77,7 +83,7 @@ ligne d'état) que vous acceptez ou non.
 |---|---|
 | Un bloc dans `CLAUDE.md`, entre marqueurs | Les règles courtes, et l'import de `.claude-advisor/method.md` |
 | `.claude/agents/worker.md`, `scout.md` | Le sous-agent (son propre arbre, pas de sous-agents) et un éclaireur en lecture seule |
-| `.claude/skills/*/SKILL.md` | `/kickoff`, `/resume-project`, `/checkpoint-project`, `/quota`, `/write-brief`, `/land-lot`, `/check-in`, `/tracker` |
+| `.claude/skills/*/SKILL.md` | `/kickoff`, `/resume-project`, `/checkpoint-project`, `/quota`, `/write-brief`, `/land-lot`, `/check-in`, `/tracker`, `/study-feature` |
 | `.claude/hooks/advisor_guard.py` | Exemple de garde PreToolUse : bloque `rm`, `sudo`, `git clean`, les push forcés, l'écriture des chemins protégés |
 | `.claude-advisor/config.json` | La configuration du projet ([référence des clés](template/dot-claude-advisor/config-reference.md)) |
 | `.claude-advisor/method.md` | Les règles complètes, importées par `CLAUDE.md` |
@@ -92,7 +98,7 @@ datée. Les fichiers propres au projet (configuration, relais, registre, décisi
 créés une fois puis laissés tels quels. Les copies (`NOM.bak-AAAAMMJJ-HHMMSS`) restent à côté du fichier
 qu'elles sauvent : relisez-les, ne les commitez pas, supprimez-les vous-même ensuite.
 
-## Les outils et le tableau de suivi
+## Les outils, le tableau de suivi, l'étude d'une application
 
 - **Outils** ([docs/tools.md](docs/tools.md), en anglais) : choisir serveurs MCP, skills et outils
   en ligne de commande selon le besoin, déclarer un serveur de projet dans `.mcp.json` avec ses
@@ -108,6 +114,17 @@ qu'elles sauvent : relisez-les, ne les commitez pas, supprimez-les vous-même en
   adresse e-mail, un chemin personnel ou une clé. `/tracker` la reconstruit après chaque pose et,
   une fois votre accord donné, la republie en page privée à la même adresse. Vous répondez aux
   décisions ouvertes par un commentaire sur la page, dans la conversation ou dans `decisions.md`.
+- **La liste de confiance** ([docs/tools.md](docs/tools.md#7-the-trusted-list-installed-without-asking), en anglais) :
+  les outils auxquels l'utilisateur fait confiance, chacun avec sa source officielle et sa commande
+  d'installation ; Claude les installe sans demander quand le projet en a besoin, et demande pour
+  tout le reste.
+- **Étudier une application existante** ([docs/study.md](docs/study.md), en anglais) :
+  `/study-feature` mène de « j'aime comment ce programme le fait » à notre propre spécification,
+  nos tests et notre code, avec REA (un serveur MCP d'analyse locale des binaires, des applications
+  JavaScript/Electron, des assemblys .NET et des sites web). REA figure sur la liste de confiance
+  livrée : quand le projet en a besoin, Claude l'installe avec la commande d'installation de REA
+  et ne laisse qu'une chose à l'utilisateur, redémarrer Claude Code. Les règles d'abord : le droit d'analyser, aucune protection contournée, une
+  salle blanche, le comportement et jamais le contenu.
 
 ## L'adapter
 
@@ -125,10 +142,14 @@ qu'elles sauvent : relisez-les, ne les commitez pas, supprimez-les vous-même en
 
 - Il ne tourne pas tout seul : pas de démon, pas de cron. Le point périodique ne tourne que par
   `/loop` dans une session ouverte.
-- Il ne touche à rien hors du projet : ni réglages utilisateur, ni plugins, ni hooks globaux.
+- L'installeur ne touche à rien hors du projet et n'utilise pas le réseau : ni réglages
+  utilisateur, ni plugins, ni hooks globaux. La seule exception a lieu pendant la session, et
+  seulement si le projet en a besoin : un outil de la liste de confiance (REA, par exemple) est
+  installé par sa propre commande, qui l'inscrit dans votre configuration Claude Code.
 - Il ne commite ni ne pousse l'installation : vous la relisez d'abord.
 - Il ne publie rien sans votre accord : le tableau de suivi reste un fichier local tant que vous
-  n'avez pas dit oui, et il n'installe ni n'active de lui-même aucun serveur MCP, plugin ou skill.
+  n'avez pas dit oui, et il n'installe ni n'active aucun serveur MCP, plugin ou skill absent de
+  votre liste de confiance.
 - Ce n'est pas un bac à sable. La garde et les règles réduisent le risque d'erreur ; ce qui protège
   vraiment le projet, ce sont les permissions, l'isolation par worktree et votre relecture.
 - Il ne rend pas solide une suite de tests faible : la porte vaut ce que vaut `commands.test`.

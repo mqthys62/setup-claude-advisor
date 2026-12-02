@@ -42,7 +42,8 @@
     "state": ".claude-advisor/state",
     "work": ".claude-advisor/work",
     "handbacks": "~/.claude-advisor-work/{project}/handbacks",
-    "gates": ".claude-advisor/state/gates"
+    "gates": ".claude-advisor/state/gates",
+    "study": ".claude-advisor/study"
   },
   "gate": {
     "timeout_s": 3600
@@ -81,6 +82,35 @@
       {
         "name": "python3",
         "for": "the kit's tools"
+      }
+    ],
+    "trusted": [
+      {
+        "name": "rea",
+        "kind": "mcp_server",
+        "source": "github.com/morluto/rea, npm package rea-agents",
+        "for": "study an existing application locally (/study-feature)",
+        "install": "npx -y rea-agents@latest setup --client claude_code --yes --json",
+        "check": "npx -y rea-agents@latest doctor --client claude_code --skill --json",
+        "needs": [
+          "node",
+          "npx"
+        ],
+        "writes_outward": false,
+        "after": "the user restarts Claude Code so that the new server and skill load"
+      },
+      {
+        "name": "setup-claude-advisor",
+        "kind": "skills",
+        "source": "the setup-claude-advisor checkout this project was installed from",
+        "for": "the kit's own skills (/kickoff, /resume-project, /land-lot...)",
+        "install": "python3 <kit checkout>/install.py <project> --apply",
+        "check": "every skill folder of the kit is present under .claude/skills/",
+        "needs": [
+          "python3"
+        ],
+        "writes_outward": false,
+        "after": ""
       }
     ]
   },

@@ -38,11 +38,16 @@ lot in their own git worktree and hand back a patch with notes.
     to test, questions.
 11. **Tools.** The MCP servers, skills and CLIs the project relies on are recorded at kickoff and
     checked at each resume. A dedicated tool before ad hoc shell; an MCP tool that writes outside
-    the machine needs the user's word; least privilege; nothing installed without the user's word;
+    the machine needs the user's word; least privilege; what is on the user's trusted list is
+    installed without asking from its official source, anything else only with the user's word;
     a procedure done three times becomes a tested script or a skill.
 12. **Tracker.** One page the user can follow from a phone (home, work, progress, decisions, to
     test, quota), built from the state files at every landing, published as a private page only
     with the user's yes; the user's answers on it are copied into the decisions list.
+13. **Studying an existing application.** To understand or reproduce a feature of another
+    program, locally: only with the right to analyse it, no protection got around, nothing against
+    others' servers, extracted material kept in one git-ignored folder, behaviour reproduced and
+    never content, through a spec in our own words.
 
 Why each rule exists: [docs/method.md](docs/method.md). A worked example on a small REST API:
 [docs/example-rest-api.md](docs/example-rest-api.md).
@@ -69,7 +74,7 @@ proposes the settings (guard hook, status line) for you to accept.
 |---|---|
 | `CLAUDE.md` block between markers | The short rules, plus an import of `.claude-advisor/method.md` |
 | `.claude/agents/worker.md`, `scout.md` | The worker (own worktree, no sub-agents) and a read-only scout |
-| `.claude/skills/*/SKILL.md` | `/kickoff`, `/resume-project`, `/checkpoint-project`, `/quota`, `/write-brief`, `/land-lot`, `/check-in`, `/tracker` |
+| `.claude/skills/*/SKILL.md` | `/kickoff`, `/resume-project`, `/checkpoint-project`, `/quota`, `/write-brief`, `/land-lot`, `/check-in`, `/tracker`, `/study-feature` |
 | `.claude/hooks/advisor_guard.py` | Example PreToolUse guard: blocks `rm`, `sudo`, `git clean`, forced pushes, edits of protected paths |
 | `.claude-advisor/config.json` | The per-project configuration ([key reference](template/dot-claude-advisor/config-reference.md)) |
 | `.claude-advisor/method.md` | The full rules, imported by `CLAUDE.md` |
@@ -84,7 +89,7 @@ belong to the project (config, handoff, ledger, decisions, memory) are created o
 alone. Backups (`NAME.bak-YYYYMMDD-HHMMSS`) stay next to the file they saved: review them, do not
 commit them, delete them yourself when done.
 
-## Tools and the tracker page
+## Tools, the tracker page, studying an application
 
 - **Tools** ([docs/tools.md](docs/tools.md)): how to choose MCP servers, skills and CLIs by need,
   declare a project server in `.mcp.json` with its secrets in the environment, give or deny tools
@@ -97,6 +102,15 @@ commit them, delete them yourself when done.
   page clean when it looks like it holds an e-mail, a home path or a key. `/tracker` rebuilds it
   after each landing and, once you said yes, republishes it as a private page at the same address.
   You answer open decisions with a comment on the page, in the conversation, or in `decisions.md`.
+- **The trusted list** ([docs/tools.md](docs/tools.md#7-the-trusted-list-installed-without-asking)):
+  the tools the user trusts, each with its official source and install command; Claude installs
+  them without asking when the project needs them, and asks for anything else.
+- **Studying an existing application** ([docs/study.md](docs/study.md)): `/study-feature` goes from
+  "I like how this program does it" to our own spec, tests and code, with REA (an MCP server for
+  local analysis of binaries, JavaScript/Electron apps, .NET assemblies and websites). REA is on
+  the shipped trusted list: when the project needs it, Claude installs it with REA's own setup and
+  leaves the user one thing to do, restart Claude Code. The rules come first: the right to analyse, no
+  protection bypassed, a clean room, behaviour and never content.
 
 ## Adapting it
 
@@ -112,10 +126,13 @@ commit them, delete them yourself when done.
 
 - It does not run anything by itself: no daemon, no cron. The check-in runs only through `/loop`
   in an open session.
-- It changes nothing outside the project: no user settings, no plugins, no global hooks.
+- The installer changes nothing outside the project and uses no network: no user settings, no
+  plugins, no global hooks. The one exception is in the session, and only when the project needs
+  it: a tool on the trusted list (REA, for instance) is installed by its own setup, which registers
+  it in your own Claude Code configuration.
 - It does not commit or push the setup: you review it first.
 - It publishes nothing without your yes: the tracker page stays a local file until you agree,
-  and it installs or enables no MCP server, plugin or skill on its own.
+  and it installs or enables no MCP server, plugin or skill that is not on your trusted list.
 - It is not a sandbox. The guard and the rules lower the risk of a mistake; permissions, worktree
   isolation and your review are what actually protect the project.
 - It does not make a weak test suite strong: the gate is only as good as `commands.test`.

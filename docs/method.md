@@ -124,8 +124,10 @@ try and where, until the user's word becomes its proof.
   deploy: they reach other people and cannot be taken back, exactly like a push.
 - **Least privilege.** A read-only account cannot be talked into deleting data. Project scope
   keeps a server where it is needed instead of in every project of the user.
-- **Nothing installed without the user's word.** An MCP server, a plugin or a skill runs with the
-  user's rights and reads what Claude reads; adding one is the user's decision.
+- **Installed without asking only from the trusted list.** An MCP server, a plugin or a skill runs
+  with the user's rights and reads what Claude reads. The user decides once, by adding an entry
+  with its official source; from then on asking him again at each install is a question with no
+  decision in it. Anything off the list stays his decision each time.
 - **Secrets in the environment.** A committed file is copied to every clone, forever.
 - **Worker tools in the definition.** What a worker can touch is then reviewable in one file, not
   scattered in prompts; the brief names which of them the lot needs.
@@ -142,6 +144,25 @@ it matters; a count that drops is shown, not smoothed over; answers given on it 
 `decisions.md` with their date, so the files stay the single record. Publishing sends it off the
 machine: the first publish waits for the user's yes, and the build refuses to call a page clean
 when it looks like it holds an address, a home path or a key.
+
+## Why the study rules
+
+- **The right to analyse is the user's to establish.** Whether a program may be studied depends
+  on its licence and on the law where the user lives, which Claude cannot settle for him. Asking,
+  and recording the answer, keeps the decision with the person who carries it.
+- **No protection got around.** A protection is the owner saying "not this". Getting around one is
+  a different act from reading a file as it is, often unlawful on its own, and never needed to
+  learn what a program does from the outside.
+- **Not against others' systems.** Someone else's servers and accounts are not the user's to
+  test; a probe can break their service or their terms. A read-only install folder means the
+  studied program still works afterwards.
+- **Clean room.** If their code never enters the project, the project's code cannot be a copy of
+  it. One git-ignored folder makes the boundary visible and checkable; a spec in our own words is
+  what crosses it, and a worker briefed with the spec writes new code, not a translation.
+- **Behaviour, never content.** How a format is laid out or how a feature behaves can be matched;
+  their text, art, names and marks belong to them, and presenting our result as theirs misleads.
+- **Not against people.** A credential or personal data found inside a program belongs to someone
+  else; keeping or using it harms them whatever the intent.
 
 ## Why short messages to the user
 

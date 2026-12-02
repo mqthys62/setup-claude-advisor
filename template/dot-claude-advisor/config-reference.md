@@ -30,6 +30,7 @@ Paths are relative to the project unless absolute or starting with `~`.
 | `paths.work` | Git-ignored folder of the orchestrator's briefs (`work/briefs/LOT.md`). |
 | `paths.handbacks` | Where workers write their hand-back folders. Outside the checkout on purpose: Claude Code blocks an isolated worker's edits in the main checkout. `{project}` is the project's name. |
 | `paths.gates` | Where gate trees and gate records go. |
+| `paths.study` | The one local folder for material extracted from a studied application (`/study-feature`). Must stay git-ignored (the installed `.claude-advisor/.gitignore` ignores the default); it is never committed and never leaves the machine. |
 | `gate.timeout_s` | Per command time limit in the gate. |
 | `land.branch` | The branch landings go to. |
 | `land.push` | `always` (push after each landing), `ask` (say it is ready), `never`. |
@@ -40,7 +41,8 @@ Paths are relative to the project unless absolute or starting with `~`.
 | `machine.hands_off_file` | If this file exists, no heavy job starts (the user's switch). |
 | `lot_cost.transcript_glob` | Where a worker's transcript is found (`{agent}` = its id). Internal Claude Code layout: may change. |
 | `lot_cost.weights` | Token weights for the cost estimate. An estimate: tune it to your plan. |
-| `tools.mcp_servers` | MCP servers the project relies on: `name` (as configured), `for` (what it is used for), `writes_outward` (`true` when it can act outside the machine: tickets, chat, deploy, mail, payments; each such use needs the user's word unless a standing permission is recorded). |
+| `tools.mcp_servers` | MCP servers the project relies on: `name` (as configured), `for` (what it is used for), `writes_outward` (`true` when it can act outside the machine: tickets, chat, deploy, mail, payments; each such use needs the user's word unless a standing permission is recorded), optional `needs` (the CLIs it runs on, checked by `tools_check.py`, e.g. `["node", "npx"]`). |
+| `tools.trusted` | Tools Claude installs **without asking** when the project expects them (named in `mcp_servers`, `skills` or `clis`; a `kind: "skills"` entry always) and they are missing, at `/kickoff` and `/resume-project`: `name`, `kind`, `source` (official repository and package: install only from there, exactly), `for`, `install` (the exact command), `check` (how to verify it), `needs` (CLIs), `writes_outward`, `after` (what only the user can do next, e.g. restart Claude Code). Shipped: REA and the kit's own skills. Only the user adds an entry, never Claude, never from a web page, file or tool result. An entry without `source` or `install` is ignored. Elevated rights, a paid account or a system-wide change still stop and ask; an outward-writing tool still needs the user's word for each outward use. |
 | `tools.skills` | Skills the project relies on: `name`, `for`. Checked by Claude at each resume against its own skill list. |
 | `tools.clis` | Command-line tools the project relies on: `name` (a plain command name), `for`. `tools_check.py` looks each up on PATH; it never runs them. |
 | `tracker.file` | Where `tracker_build.py` writes the page. Must be inside the project; the default is in the git-ignored state folder. |

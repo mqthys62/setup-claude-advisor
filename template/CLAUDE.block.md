@@ -8,6 +8,7 @@
 - Never `rm` or `sudo`; never print a secret; ask before anything outward-facing or irreversible.
 - Tools: the config's `tools` section says what the project relies on; an MCP tool that writes
   outside the machine is outward-facing. After each landing: `/tracker` (the page the user follows).
+- Studying another application: only through `/study-feature` (right to analyse, clean room).
 - Speak to the user in the config's `language`: short, done / proofs / to test / questions.
 - The full rules (imported):
 

@@ -95,6 +95,16 @@ user answers on the page with a comment, `D1: refuse`; at the next step Claude m
   until a hand-back arrives, then lands it and rebuilds the tracker.
 - Next session, `/resume-project` says in one line that `ruff` is not on PATH on this machine,
   before any work; Claude does not install it, the user does.
+- Old loans live in files written by the library's own retired desktop tool, whose source is lost.
+  The user answers yes to "study an existing application" (the tool is the library's own: the right
+  to analyse is recorded in `decisions.md`). REA is on the trusted list: Claude installs it with
+  its scripted setup, checks it, and asks only for a restart of Claude Code. The user then types
+  `/study-feature the loan file format of the old desktop tool, to import old loans`. Claude reads
+  the tool's binary and sample files without running it, writes its evidence in
+  `.claude-advisor/study/loan-format/evidence.md` (git-ignored), then `docs/specs/loan-format.md`:
+  field order, sizes, the date encoding (seen in 12 samples), one flag still unknown. A worker gets
+  that spec and the samples' expected values, writes `import_old_loans` with its tests, and never
+  sees the study folder.
 - Before closing: `/checkpoint-project`. Next morning: `/resume-project`.
 - `python3 .claude-advisor/tools/lot_cost.py stats` after a few lots says what a "backend" lot
   usually costs, which sizes the next week's plan.

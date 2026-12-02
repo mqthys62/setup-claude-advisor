@@ -39,14 +39,27 @@ class InstallerTests(ScratchCase):
         self.assertEqual(refused, 0)
         for rel in (".claude/agents/worker.md", ".claude/skills/kickoff/SKILL.md", ".claude/hooks/advisor_guard.py",
                     ".claude-advisor/config.json", ".claude-advisor/tools/gate.py", "HANDOFF.md", "CLAUDE.md",
-                    ".claude/skills/tracker/SKILL.md", ".claude-advisor/tools/tracker_build.py",
+                    ".claude/skills/tracker/SKILL.md", ".claude/skills/study-feature/SKILL.md", ".claude-advisor/tools/tracker_build.py",
                     ".claude-advisor/tools/tools_check.py", ".claude-advisor/templates/skill.md",
                     ".claude-advisor/mcp.example.json"):
             self.assertTrue(os.path.isfile(os.path.join(t, rel)), rel)
         json.loads(read_file(os.path.join(t, ".claude-advisor", "mcp.example.json")))  # valid JSON
         self.assertIn("mcp__*", read_file(os.path.join(t, ".claude", "agents", "worker.md")))
-        # the tracker's default output is git-ignored by the installed .gitignore
+        # the tracker's default output and the study folder are git-ignored by the installed .gitignore
         self.assertIn("state/", read_file(os.path.join(t, ".claude-advisor", ".gitignore")))
+        run(["git", "init", "-q"], t)
+        for rel in (".claude-advisor/state/tracker.html", ".claude-advisor/study/x/evidence.md"):
+            self.assertEqual(run(["git", "check-ignore", "-q", rel], t, check=False).returncode, 0, rel)
+        # the kit's own root CLAUDE.md (for working ON the kit) is never installed into a target
+        kit_claude = read_file(os.path.join(REPO, "CLAUDE.md"))
+        self.assertNotIn(kit_claude.splitlines()[0], read_file(os.path.join(t, "CLAUDE.md")))
+        for _, src in install.plan_files():
+            self.assertTrue(src.startswith(install.TEMPLATE + os.sep), src)
+        self.assertNotIn("CLAUDE.md", [rel for rel, _ in install.plan_files()])
+        # the installer stays offline: no network module and no command run
+        src = read_file(os.path.join(REPO, "install.py"))
+        for mod in ("urllib", "socket", "http.client", "subprocess", "npx", "npm "):
+            self.assertNotIn(mod, src)
         before = snapshot(t)
         refused, lines = run_install(t, apply=True)
         self.assertEqual(refused, 0)
