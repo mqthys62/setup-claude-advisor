@@ -89,7 +89,8 @@ ligne d'état) que vous acceptez ou non.
 | `.claude-advisor/method.md` | Les règles complètes, importées par `CLAUDE.md` |
 | `.claude-advisor/templates/` | Consigne, notes de rendu, entrée de relais, entrée de changelog, skill de projet |
 | `decisions.md`, `ledger.md`, `memory/INDEX.md`, `HANDOFF.md` | L'état du projet : créés une fois, jamais écrasés |
-| `.claude-advisor/tools/` | Jauge de quota, relevé par la ligne d'état, coût des lots, porte, pose, « machine libre ? », vérification des outils, tableau de suivi |
+| `.claude-advisor/tools/` | Jauge de quota, ligne d'état (et son relevé de quota), coût des lots, porte, pose, « machine libre ? », vérification des outils, tableau de suivi |
+| `.claude-advisor/prices.json` | La table de prix de la ligne d'état (prix publics de l'API, datés, modifiables) |
 | `.claude-advisor/settings*.example.json`, `mcp.example.json` | Les réglages et la déclaration d'un serveur MCP de projet que `/kickoff` propose (jamais fusionnés en silence) |
 
 L'installateur est idempotent, en simulation par défaut, n'écrit que dans le projet cible, refuse
@@ -98,7 +99,7 @@ datée. Les fichiers propres au projet (configuration, relais, registre, décisi
 créés une fois puis laissés tels quels. Les copies (`NOM.bak-AAAAMMJJ-HHMMSS`) restent à côté du fichier
 qu'elles sauvent : relisez-les, ne les commitez pas, supprimez-les vous-même ensuite.
 
-## Les outils, le tableau de suivi, l'étude d'une application
+## Les outils, le tableau de suivi, la ligne d'état, l'étude d'une application
 
 - **Outils** ([docs/tools.md](docs/tools.md), en anglais) : choisir serveurs MCP, skills et outils
   en ligne de commande selon le besoin, déclarer un serveur de projet dans `.mcp.json` avec ses
@@ -107,6 +108,15 @@ qu'elles sauvent : relisez-les, ne les commitez pas, supprimez-les vous-même en
   fait la liste ; `/resume-project` signale chaque manque en une ligne. Un script peut vérifier
   les outils en ligne de commande ; seul Claude voit quels serveurs MCP et quels skills sa
   session a chargés.
+- **Ligne d'état** ([docs/statusline.md](docs/statusline.md), en anglais) : une ligne en bas de
+  Claude Code avec le modèle et l'effort, le contexte utilisé, le coût de la session et son
+  rythme horaire, les jetons frais et la part relue du cache, la réflexion, la part des
+  sous-agents, le temps qui reste au cache de prompt, la durée de la session et les limites sur
+  5 heures et sur la semaine ; elle écrit aussi le relevé de quota dont la jauge a besoin.
+  `/kickoff` la propose pour vos réglages personnels ; `--then` garde votre propre ligne ; la
+  section `statusline.segments` de la configuration en retire des parties. Elle ne lit les
+  transcriptions de la session qu'à partir de l'endroit où elle s'était arrêtée, dans un budget
+  de temps et de taille : une longue session ne peut pas l'alourdir.
 - **Tableau de suivi** ([docs/tracker.md](docs/tracker.md), en anglais) : `tracker_build.py`
   écrit une page HTML autonome (aucune requête externe, clair et sombre, largeur de téléphone) à
   partir de `HANDOFF.md`, du registre, des décisions et du dossier d'état ; il calcule les
@@ -160,8 +170,11 @@ qu'elles sauvent : relisez-les, ne les commitez pas, supprimez-les vous-même en
   documentation officielle à la date indiquée dans
   [docs/claude-code-formats.md](docs/claude-code-formats.md) ; revérifiez si quelque chose ne se
   charge pas.
-- Le coût des lots lit les transcriptions des sous-agents à un emplacement interne de Claude Code
-  qui peut changer ; il ne mesure alors que les points de quota.
+- Le coût des lots et, dans la ligne d'état, les jetons, la part des sous-agents et le coût par
+  modèle lisent les transcriptions, dont Claude Code dit que le format est interne ; s'il change,
+  le coût des lots ne mesure plus que les points de quota et ces parties de la ligne
+  disparaissent (le reste demeure). Les prix sont les prix publics, recopiés à la date indiquée
+  dans `prices.json`.
 - Publier le tableau de suivi demande les artifacts de Claude Code (une offre claude.ai qui les
   inclut, une session connectée) ; sans eux, la page reste un fichier local à ouvrir dans un
   navigateur.
@@ -179,8 +192,9 @@ python3 -m unittest discover -s tests -v
 Rien à installer. Les tests construisent des projets jetables dans un dossier temporaire (ou sous
 `$ADVISOR_TEST_TMP`, conservés pour inspection) et couvrent l'installateur lancé deux fois, les
 chemins hostiles, les refus de la porte et de la pose, la garde, le calcul du quota, la
-vérification des outils et le tableau de suivi (contenu hostile, sortie identique pour un même
-état, aucune requête externe).
+vérification des outils, le tableau de suivi (contenu hostile, sortie identique pour un même
+état, aucune requête externe) et la ligne d'état (chaque partie, comptée une seule fois, lecture
+incrémentale dans son budget, transcriptions et entrées hostiles).
 
 ## Licence
 

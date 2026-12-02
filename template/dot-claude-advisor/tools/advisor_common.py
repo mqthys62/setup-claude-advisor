@@ -73,6 +73,15 @@ DEFAULTS = {
              "needs": ["python3"], "writes_outward": False, "after": ""},
         ],
     },
+    # The status line (statusline_tap.py): which segments, in which order, and its reading budget.
+    "statusline": {
+        "segments": ["model", "context", "cost", "tokens", "thinking", "agents", "cache", "duration", "limits"],
+        "color": True,
+        "prices": ".claude-advisor/prices.json",       # USD per million tokens, editable
+        "cache": ".claude-advisor/state/statusline",   # per-session reading cache, git-ignored
+        "budget_ms": 200,                               # per refresh; beyond it the detail waits
+        "budget_mb": 64,                                # transcript MB read per refresh at most
+    },
     "tracker": {
         "file": ".claude-advisor/state/tracker.html",  # git-ignored
         "publish": "ask",                               # ask | yes | no: publishing leaves the machine

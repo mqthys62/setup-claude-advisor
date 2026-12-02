@@ -81,6 +81,7 @@ proposes the settings (guard hook, status line) for you to accept.
 | `.claude-advisor/templates/` | Brief, hand-back notes, handoff entry, changelog entry, project skill |
 | `.claude-advisor/decisions.md`, `ledger.md`, `memory/INDEX.md`, `HANDOFF.md` | The project's state, created once, never overwritten |
 | `.claude-advisor/tools/` | `quota_gauge.py`, `statusline_tap.py`, `lot_cost.py`, `gate.py`, `land.py`, `machine_free.py`, `tools_check.py`, `tracker_build.py` |
+| `.claude-advisor/prices.json` | The status line's price table (API list prices, dated, editable) |
 | `.claude-advisor/settings*.example.json`, `mcp.example.json` | Settings and a project MCP server declaration that `/kickoff` proposes (never merged silently) |
 
 The installer is idempotent, dry-run by default, writes only inside the target, refuses any path
@@ -89,13 +90,20 @@ belong to the project (config, handoff, ledger, decisions, memory) are created o
 alone. Backups (`NAME.bak-YYYYMMDD-HHMMSS`) stay next to the file they saved: review them, do not
 commit them, delete them yourself when done.
 
-## Tools, the tracker page, studying an application
+## Tools, the tracker page, the status line, studying an application
 
 - **Tools** ([docs/tools.md](docs/tools.md)): how to choose MCP servers, skills and CLIs by need,
   declare a project server in `.mcp.json` with its secrets in the environment, give or deny tools
   to the worker and the scout, and when a tested script beats a skill. The config's `tools`
   section is the list; `/resume-project` reports each gap in one line. A script can check CLIs;
   only Claude can see which MCP servers and skills its session has.
+- **Status line** ([docs/statusline.md](docs/statusline.md)): one line at the bottom of Claude
+  Code with the model and effort, context used, session cost and its hourly rate, fresh tokens
+  and cache reuse, thinking, the sub-agents' share, the prompt cache's time left, the session's
+  length and the 5-hour and weekly limits; it also writes the quota reading the gauge needs.
+  `/kickoff` proposes it for your personal settings; `--then` keeps your own line; the config's
+  `statusline.segments` switches parts off. It reads the session's transcripts only where it
+  stopped last time, within a time and size budget, so a long session cannot make it heavy.
 - **Tracker** ([docs/tracker.md](docs/tracker.md)): `tracker_build.py` writes one self-contained
   HTML page (no external request, light and dark, phone width) from `HANDOFF.md`, the ledger, the
   decisions and the state folder; it computes the counts, shows a drop, and refuses to call the
@@ -142,8 +150,10 @@ commit them, delete them yourself when done.
 - Claude Code formats change between versions. Each one used here was checked against the official
   documentation on the date in [docs/claude-code-formats.md](docs/claude-code-formats.md); check
   again if something does not load.
-- The lot cost reads worker transcripts from an internal Claude Code location that may move; it
-  then measures quota points only.
+- The lot cost and the status line's token, sub-agent and per-model cost parts read transcripts,
+  whose format Claude Code documents as internal; if it changes, the lot cost measures quota
+  points only and those parts of the line disappear (the rest stays). Prices are list prices,
+  copied on the date in `prices.json`.
 - Publishing the tracker needs Claude Code artifacts (a claude.ai plan that has them, a signed-in
   session); without them the page stays a local file you open in a browser.
 - The quota gauge is advice, not enforcement, and the weekly percentage covers all your sessions
@@ -159,8 +169,9 @@ python3 -m unittest discover -s tests -v
 
 No dependency to install. The tests build scratch projects in a temporary folder (or under
 `$ADVISOR_TEST_TMP`, kept for inspection) and cover the installer run twice, hostile paths, the
-gate and landing refusals, the guard, the quota maths, the tools check and the tracker page
-(hostile content, deterministic output, no external request).
+gate and landing refusals, the guard, the quota maths, the tools check, the tracker page
+(hostile content, deterministic output, no external request) and the status line (every part,
+counted once, incremental reading within its budget, hostile transcripts and input).
 
 ## License
 

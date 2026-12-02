@@ -72,10 +72,13 @@ Set this project up for the orchestrator way of working. The files are already i
 5. **Propose the settings, never apply them silently.** Show the user, as a diff, what you would
    merge into `.claude/settings.json` from `.claude-advisor/settings.example.json` (guard hook,
    SessionStart quota line, deny rules, `worktree.baseRef`), and into `.claude/settings.local.json`
-   from `.claude-advisor/settings.local.example.json` (the status line tap with this machine's
-   absolute path; the allow rule for the hand-back folder). Back up any file you change first
+   from `.claude-advisor/settings.local.example.json` (the status line with this machine's
+   absolute path: model, context, cost, tokens, prompt cache, limits, and the quota reading; the
+   allow rule for the hand-back folder). Back up any file you change first
    (`cp FILE FILE.bak-YYYYMMDD-HHMMSS`), merge without dropping the user's keys, validate the JSON
-   with `python3 -m json.tool`. If the user already has a status line, chain it with `--then`.
+   with `python3 -m json.tool`. If the user already has a status line, ask: replace it, or keep it
+   with `--then "<their command>"` (the quota is still read). Parts he does not want go out of
+   `statusline.segments` in the config.
 
 6. **Seed the state docs**: `HANDOFF.md` (where we stand, next action), `.claude-advisor/ledger.md`
    (the explicit list "done" is counted against: from the README, issues, a spec, or the user's

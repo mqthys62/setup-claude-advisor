@@ -114,6 +114,24 @@
       }
     ]
   },
+  "statusline": {
+    "segments": [
+      "model",
+      "context",
+      "cost",
+      "tokens",
+      "thinking",
+      "agents",
+      "cache",
+      "duration",
+      "limits"
+    ],
+    "color": true,
+    "prices": ".claude-advisor/prices.json",
+    "cache": ".claude-advisor/state/statusline",
+    "budget_ms": 200,
+    "budget_mb": 64
+  },
   "tracker": {
     "file": ".claude-advisor/state/tracker.html",
     "publish": "ask",

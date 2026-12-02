@@ -131,7 +131,9 @@ class TapTests(ScratchCase):
         self.assertEqual(r.returncode, 0)
         r = subprocess.run([sys.executable, script], input=json.dumps(doc), capture_output=True, text=True, cwd=root)
         self.assertEqual(r.returncode, 0)
-        self.assertIn("week 12 %", r.stdout)
+        # sca4: the full line hides the week below 50 % (the owner's line); the short line still has it
+        self.assertIn("Model", r.stdout)
+        self.assertEqual(tap.short_line(doc, tap.extract(doc)), "Model | week 12 %")
         with open(os.path.join(root, ".claude-advisor", "state", "quota.json")) as f:
             saved = json.load(f)
         self.assertEqual(saved["seven_day"]["used_percentage"], 12.0)

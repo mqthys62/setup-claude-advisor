@@ -4,7 +4,7 @@ import os
 import sys
 import unittest
 
-from helpers import read_file, REPO, ScratchCase, run
+from helpers import read_file, REPO, ScratchCase, ac, run
 
 import install
 
@@ -41,9 +41,13 @@ class InstallerTests(ScratchCase):
                     ".claude-advisor/config.json", ".claude-advisor/tools/gate.py", "HANDOFF.md", "CLAUDE.md",
                     ".claude/skills/tracker/SKILL.md", ".claude/skills/study-feature/SKILL.md", ".claude-advisor/tools/tracker_build.py",
                     ".claude-advisor/tools/tools_check.py", ".claude-advisor/templates/skill.md",
-                    ".claude-advisor/mcp.example.json"):
+                    ".claude-advisor/mcp.example.json", ".claude-advisor/prices.json"):
             self.assertTrue(os.path.isfile(os.path.join(t, rel)), rel)
         json.loads(read_file(os.path.join(t, ".claude-advisor", "mcp.example.json")))  # valid JSON
+        json.loads(read_file(os.path.join(t, ".claude-advisor", "prices.json")))
+        # the status line's reading cache goes into the git-ignored state folder
+        d = ac.DEFAULTS
+        self.assertTrue(d["statusline"]["cache"].startswith(d["paths"]["state"] + "/"))
         self.assertIn("mcp__*", read_file(os.path.join(t, ".claude", "agents", "worker.md")))
         # the tracker's default output and the study folder are git-ignored by the installed .gitignore
         self.assertIn("state/", read_file(os.path.join(t, ".claude-advisor", ".gitignore")))

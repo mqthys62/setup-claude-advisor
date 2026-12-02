@@ -10,8 +10,9 @@ A kit that sets up an orchestrator + workers way of working with Claude Code in 
 ## Layout
 - `install.py`: the installer. `KICKOFF.md`: instructions for a session that installs the kit.
 - `template/`: what is installed (`dot-claude/` becomes `.claude/`, `dot-claude-advisor/` becomes
-  `.claude-advisor/`): agents, skills, hook, config, method, state templates, tools.
-- `docs/`: the method's reasons, guides, the worked example, `claude-code-formats.md`.
+  `.claude-advisor/`): agents, skills, hook, config, method, state templates, tools, `prices.json`.
+- `docs/`: the method's reasons, guides (tools, tracker, status line, study), the worked example,
+  `claude-code-formats.md`.
 - `tests/`: unittest, standard library only. `README.md` and `README.fr.md`.
 
 ## Test (whole suite, before every hand-back)
